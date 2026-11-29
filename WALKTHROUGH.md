@@ -213,17 +213,19 @@ The title comes from the loaded model, for example "CNN + RR, class-weighted (se
 
 [`explorer.py`](explorer.py) is a Streamlit app (`streamlit run explorer.py`).
 
-- **Sidebar:** pick a checkpoint (new, or v1 through the legacy loader) and a recording from the eligible list.
+- **Sidebar:** pick a recording from the eligible list; the checkpoint (new, or v1 through the legacy loader) and data folder sit under *Advanced*.
+- **Headline numbers** above the tabs: beats, correct class, abnormal beats caught and false alarm rate at the current threshold.
+- **Tabs:** Record, Beat and How it works. The open tab and the recording are bound to the page address.
 - **Threshold slider** on p_abnormal. The validation-selected value is the default, and any other value shows an *exploratory* warning.
-- **Whole-record panel:** an exact-class table (undefined cells left empty) and alarm results at the current threshold, plus the validated threshold for comparison and a recall/precision-vs-threshold curve.
-- **Beat panel:**
+- **Record tab:** an exact-class table (undefined cells left empty) and alarm results at the current threshold, plus the validated threshold for comparison and a recall/precision-vs-threshold curve.
+- **Beat tab:**
   - Filters for all beats, correct, argmax wrong, alarmed-but-wrong-class, missed abnormal and false alarms.
-  - Jump-to-time control and stepping through beats.
+  - Jump-to-time control and Previous / Next buttons.
   - ±3 s context and the 504-sample model input.
-  - Reference, prediction and alarm for the selected beat, with its model probabilities.
+  - A status label (word and colour), reference, prediction and alarm for the selected beat, with its sorted model probabilities.
   - RR intervals in seconds and as ratios.
   - The *A simpler explanation* panel with the same result in plain language ([explain.py](ecgcnn/explain.py) `plain_summary`).
-- **How the machine learning works:** a live monitor replaying 20 s around the selected beat, then five steps on that beat (input window, first-layer detectors, the four blocks, the score split into shape, timing and bias, and edited-input sweeps). The numbers come from [explain.py](ecgcnn/explain.py), which a test checks against the model's own output; [live.js](ecgcnn/live.js) only draws them.
+- **How it works tab:** a live monitor replaying 20 s around the selected beat, then five steps on that beat (input window, first-layer detectors, the four blocks, the score split into shape, timing and bias, and edited-input sweeps). The numbers come from [explain.py](ecgcnn/explain.py), which a test checks against the model's own output; [live.js](ecgcnn/live.js) only draws them.
 - **Caching:** records, models and probabilities are cached, so moving the slider doesn't rerun the model.
 
 ---

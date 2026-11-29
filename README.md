@@ -56,30 +56,30 @@
 
 ## The explorer
 
-The **[live Streamlit explorer](https://ecg-beat-explorer.streamlit.app)** loads 16 saved checkpoints (12 current, 4 from v1) and recordings from subjects unseen by the selected model. You can inspect each prediction and how it was calculated, or run the app locally (see [Run it](#run-it)).
+The **[live Streamlit explorer](https://ecg-beat-explorer.streamlit.app)** loads 16 saved checkpoints (12 current, 4 from v1) and recordings from subjects unseen by the selected model. Four headline numbers for the chosen recording sit at the top. Below them, three tabs split the work: **Record** for whole-recording results, **Beat** for single predictions and **How it works** for the network itself. The open tab and recording are kept in the page address, so a link opens the same view. You can also run the app locally (see [Run it](#run-it)).
 
-<img src="docs/media/app.jpg" width="100%" alt="The explorer's first screen: a sidebar with checkpoint, recording and alarm threshold; whole-record results tables; a recall and precision against threshold chart; the beat filters">
+<img src="docs/media/app.jpg" width="100%" alt="The explorer's first screen: a sidebar with the recording and alarm threshold; four headline numbers (beats, correct class, abnormal beats caught, false alarm rate); the Record, Beat and How it works tabs; whole-record results tables and a chart of both alarm measures at every threshold">
 
 | You choose | You get |
 |---|---|
-| Data folder, checkpoint, recording, alarm threshold | Only recordings whose subject the chosen model never saw. Missing recordings download from PhysioNet on first use. |
-| A threshold | Whole-record tables and a recall and precision against threshold chart. 0.56 is the validated value; anything else is marked exploratory. |
-| A beat filter | All, correct, wrong 4-class guess, alarm with the wrong type, missed abnormal, false alarm, each with its count. A time slider and a counter step through them. |
-| A beat | ±3 s of context with predicted labels above and reference labels below, the 504-sample model input, probabilities, RR intervals in seconds and as ratios. |
+| Recording and alarm threshold (checkpoint and data folder under *Advanced*) | Only recordings whose subject the chosen model never saw. Missing recordings download from PhysioNet on first use. |
+| A threshold | Updated headline numbers, whole-record tables and a chart of both alarm measures at every threshold, labelled on the lines. 0.56 is the validated value; anything else is marked exploratory. |
+| A beat filter | All, correct, wrong 4-class guess, alarm with the wrong type, missed abnormal, false alarm, as chips with their counts. A time slider and Previous / Next buttons step through them. |
+| A beat | A coloured, labelled status (correct, wrong class, missed, false alarm), ±3 s of context with predicted labels above and reference labels below, the 504-sample model input, sorted and labelled probabilities, RR intervals in seconds and as ratios. |
 | *A simpler explanation* | The same beat in everyday words: a one-line verdict, the experts' label against the model's top guess, and a bar showing how unusual the model rated it against the alarm line. |
 
 <table>
 <tr>
-<td width="55%" valign="top"><img src="docs/media/threshold.webp" alt="Whole-record tables and the recall and precision against threshold chart updating as the alarm threshold slider moves away from 0.56 and back"><br><b>Alarm threshold.</b> The alarm uses <i>1 − p(N)</i> independently of the 4-class prediction. At threshold 0.56 on record 200, it flags 825 of 857 abnormal beats but also 412 of 1,742 N-group beats (23.7% false alarms).</td>
-<td width="45%" valign="top"><img src="docs/media/beat.jpg" alt="A ventricular beat on record 200 that the model missed: the ±3 s context with predicted and reference labels, the 504-sample model input, the beat's reference, prediction and status, the 'A simpler explanation' panel explaining the miss in everyday words, the class probabilities and the RR intervals"><br><b>A missed V beat.</b> The explorer gives both the model's detailed output and a simpler explanation. It uses the word <i>scores</i>, not <i>confidence</i>, because the softmax outputs are not calibrated.</td>
+<td width="55%" valign="top"><img src="docs/media/threshold.webp" alt="Whole-record tables and the recall and precision against threshold chart updating as the alarm threshold slider moves away from 0.56 and back"><br><b>Alarm threshold.</b> The headline numbers, tables and chart all follow the slider. The alarm uses <i>1 − p(N)</i> independently of the 4-class prediction. At threshold 0.56 on record 200, it flags 825 of 857 abnormal beats but also 412 of 1,742 N-group beats (23.7% false alarms).</td>
+<td width="45%" valign="top"><img src="docs/media/beat.jpg" alt="A ventricular beat on record 200 that the model missed: Previous and Next beat buttons; the ±3 s context with predicted and reference labels, the 504-sample model input and the RR intervals; a red missed-abnormal status label, the beat's reference and prediction, the 'A simpler explanation' panel explaining the miss in everyday words and the sorted class probabilities"><br><b>A missed V beat.</b> The explorer gives both the model's detailed output and a simpler explanation. It uses the word <i>scores</i>, not <i>confidence</i>, because the softmax outputs are not calibrated.</td>
 </tr>
 </table>
 
-The dark interface has a faint ECG-paper grid and simple panels. Class colours use the colour-blind-friendly Okabe–Ito palette: N off-white, S sky blue, V orange and F reddish purple. Models without RR features hide the timing explanations. Because v1 has no validated alarm threshold, those checkpoints default to 0.50 with a warning.
+The dark interface has a faint ECG-paper grid and simple panels. Status is always shown as a word as well as a colour, and phones get a single column with each beat's verdict above its traces. Class colours use the colour-blind-friendly Okabe–Ito palette: N off-white, S sky blue, V orange and F reddish purple. Models without RR features hide the timing explanations. Because v1 has no validated alarm threshold, those checkpoints default to 0.50 with a warning.
 
 ## Inside the model
 
-The final section explains the selected beat using a 20 s replay and five steps through the network. Each animation uses the checkpoint's actual weights and activations, with controls for editing the input and seeing how the prediction changes.
+The **How it works** tab explains the beat chosen in the Beat tab using a 20 s replay and five steps through the network. Each animation uses the checkpoint's actual weights and activations, with controls for editing the input and seeing how the prediction changes.
 
 <table>
 <tr>
@@ -112,6 +112,9 @@ The model chosen on validation data (CNN + RR, class-weighted, seed 1; threshold
 
 ## v1 against v2
 
+<details>
+<summary><b>Show the v1 and v2 demos and recall charts</b></summary>
+
 Both demos use the same section of record 200 (966–974 s). Full videos are in the [v2.0 release](https://github.com/IbaadGEO/ecg-arrhythmia-cnn/releases/tag/v2.0); they were recorded before the current explorer theme.
 
 <table>
@@ -127,7 +130,12 @@ Both demos use the same section of record 200 (966–974 s). Full videos are in 
 
 <sub>ECG signals and reference labels come from MIT-BIH record 200 (Moody and Mark, 2005), under ODC-By 1.0. The excerpts were taken from `demo.py` videos and converted to animated WebP at 8 fps. `demo.py` retains its own video layout.</sub>
 
+</details>
+
 ## Where each part comes from
+
+<details>
+<summary><b>Show where each part comes from, with data and font credits</b></summary>
 
 | Part | Status | Source |
 |---|---|---|
@@ -146,6 +154,8 @@ Both demos use the same section of record 200 (966–974 s). Full videos are in 
 All ECG signals and reference labels, including those in the banner, are from the MIT-BIH Arrhythmia Database (Moody and Mark, 2005), licensed under Open Data Commons Attribution License v1.0. Recordings are not bundled and are downloaded from PhysioNet. README media consist of this project's explorer recordings, demo excerpts, plots and diagrams, edited and exported as WebP, JPEG, PNG and SVG. No figures or outputs from other authors are reproduced.
 
 Fonts are stored in `static/fonts/`, each with its SIL Open Font License 1.1 file: [Manrope](https://github.com/sharanda/manrope) (The Manrope Project Authors), [Barlow Semi Condensed](https://github.com/jpt/barlow) (The Barlow Project Authors) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (The JetBrains Mono Project Authors). The banner and figures strip embed Barlow Semi Condensed and JetBrains Mono.
+
+</details>
 
 ## Run it
 
