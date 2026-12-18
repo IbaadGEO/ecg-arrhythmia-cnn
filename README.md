@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/media/banner.svg" width="100%" alt="ECG Arrhythmia CNN: heartbeat classes from a 1D CNN, tested on people it never saw. Behind the title, an ECG trace from MIT-BIH record 200 with each beat labelled N, S or V by the cardiologists' reference annotations.">
+<img src="docs/media/banner.svg" width="100%" alt="ECG Arrhythmia CNN: heartbeat classes from a 1D CNN, tested on unseen patients. Behind the title, an ECG trace from MIT-BIH record 200 with each beat labelled N, S or V by the cardiologists' reference annotations.">
 
 [![Live explorer](https://img.shields.io/badge/live-explorer-f2c94c?style=flat-square&labelColor=161c22)](https://ecg-beat-explorer.streamlit.app) [![Demo videos](https://img.shields.io/badge/demo-videos-56c7b8?style=flat-square&labelColor=161c22)](https://github.com/IbaadGEO/ecg-arrhythmia-cnn/releases/tag/v2.0) ![Python 3.13](https://img.shields.io/badge/Python-3.13-f2c94c?style=flat-square&labelColor=161c22) ![PyTorch 2.14](https://img.shields.io/badge/PyTorch-2.14-f2c94c?style=flat-square&labelColor=161c22) ![Streamlit 1.67](https://img.shields.io/badge/Streamlit-1.67-f2c94c?style=flat-square&labelColor=161c22) [![Data: MIT-BIH, ODC-By 1.0](https://img.shields.io/badge/data-MIT--BIH_ODC--By_1.0-8b949a?style=flat-square&labelColor=161c22)](DATA-LICENCES.md) [![Code: MIT](https://img.shields.io/badge/code-MIT-8b949a?style=flat-square&labelColor=161c22)](LICENSE)
 
 **[Open the live explorer ↗](https://ecg-beat-explorer.streamlit.app)** · **[The question](#the-question)** · **[The explorer](#the-explorer)** · **[Inside the model](#inside-the-model)** · **[Results](#results)** · **[v1 against v2](#v1-against-v2)** · **[Run it](#run-it)**
 
-<img src="docs/media/glance.svg" width="100%" alt="At a glance: tested on 21 patients the model never saw (47,532 beats); 63.9% of abnormal beats alarmed (3,429 of 5,369); 13.4% of N-group beats falsely alarmed (5,668 of 42,163); S recall below 4% in every setup, and class weighting did not fix it.">
+<img src="docs/media/glance.svg" width="100%" alt="At a glance: tested on 21 unseen patients (47,532 beats); 63.9% of abnormal beats alarmed (3,429 of 5,369); 13.4% of N-group beats falsely alarmed (5,668 of 42,163); S recall below 4% in every setup, and class weighting did not fix it.">
 
 </div>
 
@@ -39,7 +39,7 @@
 </table>
 
 > [!IMPORTANT]
-> **Does class-weighted cross-entropy improve recall for the less common S, V and F beats, compared with standard cross-entropy, when tested on subjects the model has never seen?**
+> **Does class-weighted cross-entropy improve recall for the less common S, V and F beats, compared with standard cross-entropy, when tested on unseen subjects?**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/flow-dark.svg">
@@ -49,7 +49,7 @@
 | | |
 |---|---|
 | **Train** | 4 configurations (CNN or CNN + RR features, plain or class-weighted loss) × seeds 0, 1, 2, on 16 recordings. Early stopping, model choice and the alarm threshold use 6 validation recordings. |
-| **Test** | 21 recordings, 47,532 beats, from subjects never seen in training or validation. A record-to-subject map enforces this, and a unit test covers it. |
+| **Test** | 21 recordings, 47,532 beats, from subjects unseen in training or validation. A record-to-subject map enforces this, and a unit test covers it. |
 | **Report** | Recall, precision and F1 per class, macro F1, balanced accuracy, abnormal-flag recall and precision, N-group false-alarm rate and per-patient results, all with counts. |
 | **Uncertainty** | Spread across seeds, and 95% intervals from resampling test patients 2,000 times. |
 | **Scope** | Beats are classified at the annotated positions; there is no beat detector. RR features use the next beat and the recording's mean RR, so the pipeline is offline. The explorer's monitor replays in real time, but each label still waits for the next beat. |
@@ -62,7 +62,7 @@ The **[live Streamlit explorer](https://ecg-beat-explorer.streamlit.app)** loads
 
 | You choose | You get |
 |---|---|
-| Recording and alarm threshold (checkpoint and data folder under *Advanced*) | Only recordings whose subject the chosen model never saw. Missing recordings download from PhysioNet on first use. |
+| Recording and alarm threshold (checkpoint and data folder under *Advanced*) | Only recordings from subjects unseen by the chosen model. Missing recordings download from PhysioNet on first use. |
 | A threshold | Updated headline numbers, whole-record tables and a chart of both alarm measures at every threshold, labelled on the lines. 0.56 is the validated value; anything else is marked exploratory. |
 | A beat filter | All, correct, wrong 4-class guess, alarm with the wrong type, missed abnormal, false alarm, as chips with their counts. A time slider and Previous / Next buttons step through them. |
 | A beat | A coloured, labelled status (correct, wrong class, missed, false alarm), ±3 s of context with predicted labels above and reference labels below, the 504-sample model input, sorted and labelled probabilities, RR intervals in seconds and as ratios. |

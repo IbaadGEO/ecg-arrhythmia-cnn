@@ -257,7 +257,7 @@
 <path d="M12,26V12H26 M1174,12H1188V26 M1188,334V348H1174 M26,348H12V334" fill="none" stroke="#f2c94c" stroke-width="2"/>
 <text x="40" y="52" class="m" font-size="14" fill="#8b949a" letter-spacing="1">MIT-BIH · RECORD 200 · MLII · 360 HZ</text>
 <text x="38" y="106" class="b" font-weight="600" font-size="58" fill="#f2c94c" letter-spacing="2">ECG ARRHYTHMIA CNN</text>
-<text x="40" y="138" class="b" font-weight="500" font-size="22" fill="#e8e4da" letter-spacing="1">HEARTBEAT CLASSES FROM A 1D CNN, TESTED ON PEOPLE IT NEVER SAW</text>
+<text x="40" y="138" class="b" font-weight="500" font-size="22" fill="#e8e4da" letter-spacing="1">HEARTBEAT CLASSES FROM A 1D CNN, TESTED ON UNSEEN PATIENTS</text>
 <text x="1160" y="52" class="m" font-size="15" fill="#cc79a7" text-anchor="end">F</text>
 <text x="1134" y="52" class="m" font-size="15" fill="#e69f00" text-anchor="end">V</text>
 <text x="1108" y="52" class="m" font-size="15" fill="#56b4e9" text-anchor="end">S</text>
