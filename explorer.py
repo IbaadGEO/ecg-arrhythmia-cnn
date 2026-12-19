@@ -1,6 +1,6 @@
 """Interactive beat explorer.  Run:  streamlit run explorer.py
 
-Loads saved checkpoints (no training), runs them on a recording whose subject the model never saw, and lets you
+Loads saved checkpoints (no training), runs them on a recording from an unseen (test) patient, and lets you
 step through beats, inspect probabilities and RR intervals, and explore the abnormal-alarm threshold.
 """
 import json

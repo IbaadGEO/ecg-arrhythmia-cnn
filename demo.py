@@ -1,4 +1,4 @@
-"""Render an MP4 of a checkpoint reading a recording it never saw, beat by beat.
+"""Render an MP4 of a checkpoint reading a recording from an unseen (test) patient, beat by beat.
 
 usage: python demo.py --checkpoint runs/<run>/checkpoints/<name>.pt [--record 200] [--out file.mp4]
        python demo.py --checkpoint historical/v1/results/cnn+rr_unweighted.pt --legacy ...
