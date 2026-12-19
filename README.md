@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/media/banner.svg" width="100%" alt="ECG Arrhythmia CNN: heartbeat classes from a 1D CNN, tested on unseen patients. Behind the title, an ECG trace from MIT-BIH record 200 with each beat labelled N, S or V by the cardiologists' reference annotations.">
+<img src="docs/media/banner.svg" width="100%" alt="ECG Arrhythmia CNN: heartbeat classes from a 1D CNN, tested on unseen (test) patients. Behind the title, an ECG trace from MIT-BIH record 200 with each beat labelled N, S or V by the cardiologists' reference annotations.">
 
 [![Live explorer](https://img.shields.io/badge/live-explorer-f2c94c?style=flat-square&labelColor=161c22)](https://ecg-beat-explorer.streamlit.app) [![Demo videos](https://img.shields.io/badge/demo-videos-56c7b8?style=flat-square&labelColor=161c22)](https://github.com/IbaadGEO/ecg-arrhythmia-cnn/releases/tag/v2.0) ![Python 3.13](https://img.shields.io/badge/Python-3.13-f2c94c?style=flat-square&labelColor=161c22) ![PyTorch 2.14](https://img.shields.io/badge/PyTorch-2.14-f2c94c?style=flat-square&labelColor=161c22) ![Streamlit 1.67](https://img.shields.io/badge/Streamlit-1.67-f2c94c?style=flat-square&labelColor=161c22) [![Data: MIT-BIH, ODC-By 1.0](https://img.shields.io/badge/data-MIT--BIH_ODC--By_1.0-8b949a?style=flat-square&labelColor=161c22)](DATA-LICENCES.md) [![Code: MIT](https://img.shields.io/badge/code-MIT-8b949a?style=flat-square&labelColor=161c22)](LICENSE)
 
 **[Open the live explorer ↗](https://ecg-beat-explorer.streamlit.app)** · **[The question](#the-question)** · **[The explorer](#the-explorer)** · **[Inside the model](#inside-the-model)** · **[Results](#results)** · **[v1 against v2](#v1-against-v2)** · **[Run it](#run-it)**
 
-<img src="docs/media/glance.svg" width="100%" alt="At a glance: tested on 21 unseen patients (47,532 beats); 63.9% of abnormal beats alarmed (3,429 of 5,369); 13.4% of N-group beats falsely alarmed (5,668 of 42,163); S recall below 4% in every setup, and class weighting did not fix it.">
+<img src="docs/media/glance.svg" width="100%" alt="At a glance: tested on 21 unseen (test) patients (47,532 beats); 63.9% of abnormal beats alarmed (3,429 of 5,369); 13.4% of N-group beats falsely alarmed (5,668 of 42,163); S recall below 4% in every setup, and class weighting did not fix it.">
 
 </div>
 
@@ -14,7 +14,7 @@
 
 <img src="docs/media/explorer.webp" width="100%" alt="The explorer's live monitor: an ECG trace from record 200 sweeps across the screen; the model's label appears above each beat once its input is complete, the cardiologists' label sits below, and a side panel shows the latest beat's percentages, the alarm meter and a running tally">
 
-<sub>I'm replaying record 200 here. The model hadn't seen this person's recordings during training. Watch for the delay before each prediction appears. It needs the full ECG window and the next beat. The outlined labels are alarms, and the panel keeps count of correct predictions, misses and false alarms.</sub>
+<sub>I'm replaying record 200 here. This person is one of the unseen (test) patients. Watch for the delay before each prediction appears. It needs the full ECG window and the next beat. The outlined labels are alarms, and the panel keeps count of correct predictions, misses and false alarms.</sub>
 
 </div>
 
