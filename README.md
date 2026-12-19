@@ -14,46 +14,56 @@
 
 <img src="docs/media/explorer.webp" width="100%" alt="The explorer's live monitor: an ECG trace from record 200 sweeps across the screen; the model's label appears above each beat once its input is complete, the cardiologists' label sits below, and a side panel shows the latest beat's percentages, the alarm meter and a running tally">
 
-<sub>The explorer replays record 200, from a subject the model did not train on. A prediction appears only after the full ECG window and following beat are available. Outlined labels show alarms; the panel tracks correct predictions, misses and false alarms.</sub>
+<sub>I'm replaying record 200 here. The model hadn't seen this person's recordings during training. Watch for the delay before each prediction appears. It needs the full ECG window and the next beat. The outlined labels are alarms, and the panel keeps count of correct predictions, misses and false alarms.</sub>
 
 </div>
 
 ## The question
 
-<table>
-<tr>
-<td width="50%" valign="top">
+I could get roughly 90% accuracy on these ECGs by calling every beat an N beat. I'd also miss every single S, V and F beat.
 
-**The data.** An ECG records the heart's electrical activity. Each beat has a QRS complex, with its R peak marking the beat position. The MIT-BIH Arrhythmia Database contains 48 half-hour, two-channel recordings from 47 subjects, collected between 1975 and 1979. Two cardiologists independently reviewed the automatic beat annotations (Moody and Mark, 2001; 2005). Following AAMI EC57, I group them into N, S (supraventricular ectopic), V (ventricular ectopic) and F (fusion) (AAMI, 2012).
+So I wanted to see whether giving the rarer beats more weight during training would help a convolutional neural network (CNN) pick them up. I also tried giving it the time between beats alongside the shape of the ECG trace.
 
-</td>
-<td width="50%" valign="top">
+### Why I redid the experiment
 
-**The problem.** Around 9 in 10 beats belong to N. Predicting N every time therefore gives roughly 90% accuracy without identifying abnormal beats. de Chazal, O'Dwyer and Reilly (2004) divided the 44 non-paced recordings into DS1 and DS2 to test on unseen recordings and reported 75.9% sensitivity and 38.5% positive predictivity for S beats. Their split still places records 201 and 202, which belong to the same subject, on opposite sides (Moody and Mark, 2005).
+In v1, weighting the classes brought my recall for V beats up from 54% to 91%. When I repeated the experiment with a stricter split and three random seeds, that result didn't hold up.
 
-</td>
-</tr>
-</table>
+The issue with the split is easy to miss. **Records 201 and 202 belong to the same person** (Moody and Mark, 2005). The widely used DS1/DS2 split puts them on opposite sides. So even if I'd kept the recordings separate, I could still have trained and tested on the same person.
 
-> [!IMPORTANT]
-> **Does class-weighted cross-entropy improve recall for the less common S, V and F beats, compared with standard cross-entropy, when tested on unseen subjects?**
+That split comes from de Chazal, O'Dwyer and Reilly (2004), who divided the 44 non-paced recordings into two sets. They reported 75.9% sensitivity and 38.5% positive predictivity for S beats. I changed the split for v2, so the results below aren't a direct comparison with theirs.
+
+### What counts as a beat here?
+
+I used the MIT-BIH Arrhythmia Database. It contains 48 half-hour, two-channel ECG recordings from 47 people, collected between 1975 and 1979. Two cardiologists independently reviewed the automatic beat annotations (Moody and Mark, 2001 and 2005).
+
+An ECG records the heart's electrical activity. I used the supplied annotations to locate each beat around the R peak of the QRS complex. The time from one R peak to the next is the RR interval.
+
+I grouped the labels using AAMI EC57 (AAMI, 2012). Around nine in ten beats fall into N, which also includes bundle branch block and escape beats. The other groups are supraventricular ectopic (S), ventricular ectopic (V) and fusion (F). I measured recall separately for each group. For example, out of all the beats labelled S by the cardiologists, how many did the model also call S?
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/flow-dark.svg">
   <img src="docs/media/flow-light.svg" width="100%" alt="The pipeline: an ECG (MLII lead, 360 Hz) gives each beat at its annotated R peak; the input is 504 samples plus 4 RR ratios; a 1D CNN with about 190k parameters outputs p(N,S,V,F); the class is the argmax; the alarm fires when 1 − p(N) is at least the threshold t.">
 </picture>
 
-| | |
+### How I tested it
+
+I trained the CNN with standard cross-entropy and then with class-weighted cross-entropy. I repeated both experiments with RR intervals included. With seeds 0, 1 and 2, that gave me 12 runs.
+
+| Recordings | How I used them |
 |---|---|
-| **Train** | 4 configurations (CNN or CNN + RR features, plain or class-weighted loss) × seeds 0, 1, 2, on 16 recordings. Early stopping, model choice and the alarm threshold use 6 validation recordings. |
-| **Test** | 21 recordings, 47,532 beats, from subjects unseen in training or validation. A record-to-subject map enforces this, and a unit test covers it. |
-| **Report** | Recall, precision and F1 per class, macro F1, balanced accuracy, abnormal-flag recall and precision, N-group false-alarm rate and per-patient results, all with counts. |
-| **Uncertainty** | Spread across seeds, and 95% intervals from resampling test patients 2,000 times. |
-| **Scope** | Beats are classified at the annotated positions; there is no beat detector. RR features use the next beat and the recording's mean RR, so the pipeline is offline. The explorer's monitor replays in real time, but each label still waits for the next beat. |
+| 16 for training | I trained all four configurations on the same recordings. |
+| 6 for validation | I used these to decide when to stop training, which model to keep and where to set the alarm threshold. |
+| 21 for testing | I evaluated 47,532 beats from people outside the training and validation sets. I mapped recordings to people and added a unit test to check the split. |
+
+I reported precision, recall and F1 for each class, plus macro F1 and balanced accuracy. I also counted how often the alarm caught abnormal beats, how often it was right and how often it flagged N beats. The results include counts and a breakdown by patient.
+
+The replay runs in real time, but the classification happens offline. I already know where each beat is, and the RR features use both the next beat and the average interval for the entire recording.
 
 ## The explorer
 
-The **[live Streamlit explorer](https://ecg-beat-explorer.streamlit.app)** loads 16 saved checkpoints (12 current, 4 from v1) and recordings from subjects unseen by the selected model. Four headline numbers for the chosen recording sit at the top. Below them, three tabs split the work: **Record** for whole-recording results, **Beat** for single predictions and **How it works** for the network itself. The open tab and recording are kept in the page address, so a link opens the same view. You can also run the app locally (see [Run it](#run-it)).
+Open the [live explorer](https://ecg-beat-explorer.streamlit.app) and select record 200. In **Record**, move the alarm threshold and watch what happens to the number of false alarms. Then open **Beat**, filter for a missed abnormal beat and use **How it works** to follow that beat through the network.
+
+I included all 12 v2 checkpoints and the four from v1. Each model only shows recordings from people it hasn't seen. The URL remembers the recording and tab, so you can share that view. You can also [run it locally](#run-it).
 
 <img src="docs/media/app.jpg" width="100%" alt="The explorer's first screen: a sidebar with the recording and alarm threshold; four headline numbers (beats, correct class, abnormal beats caught, false alarm rate); the Record, Beat and How it works tabs; whole-record results tables and a chart of both alarm measures at every threshold">
 
@@ -72,11 +82,11 @@ The **[live Streamlit explorer](https://ecg-beat-explorer.streamlit.app)** loads
 </tr>
 </table>
 
-The dark interface has a faint ECG-paper grid and simple panels. Status is always shown as a word as well as a colour, and phones get a single column with each beat's verdict above its traces. Class colours use the colour-blind-friendly Okabe–Ito palette: N off-white, S sky blue, V orange and F reddish purple. Models without RR features hide the timing explanations. Because v1 has no validated alarm threshold, those checkpoints default to 0.50 with a warning.
+On a phone, the verdict appears above the ECG traces in a single column. I used text labels alongside the Okabe–Ito colours (off-white for N, sky blue for S, orange for V and reddish purple for F) on a dark ECG grid. Timing explanations only appear for models that use RR intervals. For v1 you'll see a warning because I never validated an alarm threshold for those models. The app starts them at 0.50.
 
 ## Inside the model
 
-The **How it works** tab explains the beat chosen in the Beat tab using a 20 s replay and five steps through the network. Each animation uses the checkpoint's actual weights and activations, with controls for editing the input and seeing how the prediction changes.
+I wanted to be able to pick a beat the model got wrong and see what contributed to that prediction. **How it works** starts with a 20-second replay and follows the selected beat through five steps. The animations use the loaded model's weights and activations, so you can change the input and see how that particular model responds.
 
 <table>
 <tr>
@@ -89,11 +99,13 @@ The **How it works** tab explains the beat chosen in the Beat tab using a 20 s r
 </tr>
 </table>
 
-The *What goes in* step shows the 1.4 s window being extracted and normalised. Changes to height and baseline disappear after normalisation, while moving the window changes the input. Edited beats are artificial tests of the model, not evidence about heart behaviour. All diagrams have play and replay controls and respect reduced-motion settings.
+In *What goes in*, try changing the height of the trace or shifting its baseline. Once the app normalises the 1.4-second window, those changes disappear. Now move the window itself. The model sees a different section of the recording.
+
+I use these edits to test what affects a prediction. They're artificial changes, so I can't draw conclusions about how a heart would behave. You can replay each diagram, and the animations respect reduced-motion settings.
 
 ## Results
 
-Results use the strict subject-separated split: 21 test recordings and 3 seeds. The table reports mean ± standard deviation across seeds, with 95% patient-cluster bootstrap confidence intervals in brackets. Values are 4-class argmax recall (%) by class. Full counts are in [runs/strict_2026-11-08/summary.md](runs/strict_2026-11-08/summary.md).
+For each beat I took the class with the highest score. The table shows recall (%) for each class across the 21 test recordings, averaged over three seeds ± standard deviation. I resampled whole patients 2,000 times to estimate the 95% intervals in brackets. The [full breakdown](runs/strict_2026-11-08/summary.md) includes the counts.
 
 | Config | N group | S | V | F |
 |---|---|---|---|---|
@@ -103,16 +115,24 @@ Results use the strict subject-separated split: 21 test recordings and 3 seeds. 
 | CNN+RR, weighted | 87.1 ± 3.7 [80.9, 93.1] | 3.4 ± 1.3 [0.6, 16.3] | 85.7 ± 6.4 [71.6, 93.5] | 12.1 ± 20.4 [0.0, 12.9] |
 
 > [!IMPORTANT]
-> **Class weighting did not consistently improve recall for the rare classes.** Average S recall stayed below 4% in every setup. F recall increased on average, but 9 of 12 runs reached only 5.4% or less, with seed 1 driving the mean. Weighting reduced V recall by around 7 points, and adding RR features gave no consistent improvement.
+> **Weighting the classes didn't reliably help with the rarer beats.** Mean S recall stayed below 4% in every configuration. For V beats, weighting reduced recall from 90.4% to 83.5% without RR and from 92.2% to 85.7% with RR.
 
-The model chosen on validation data (CNN + RR, class-weighted, seed 1; threshold 0.56) flagged 3,429 of 5,369 abnormal test beats (63.9%). Of 9,097 alarms, 3,429 were true abnormal beats (37.7%). It falsely flagged 5,668 of 42,163 N-group beats (13.4%).
+F recall looks better on average with weighting. Once I looked at the individual runs, I could see how much seed 1 was pulling up the mean. In nine of the 12 runs, F recall was 5.4% or lower. Adding RR intervals didn't give me a consistent improvement either.
+
+### How often was the alarm right?
+
+The alarm uses `1 − p(N)`, so it can flag a beat as abnormal even if it gets the exact type wrong. I used the weighted CNN with RR, seed 1, and a threshold of 0.56. I chose both the model and the threshold on the validation recordings.
+
+Of the 5,369 abnormal test beats, the alarm picked up 3,429 (63.9%). Looking at it from the other direction, it went off 9,097 times and was right 3,429 times (37.7%). The other 5,668 alarms came from the 42,163 N beats, giving a false alarm rate of 13.4%.
+
+One thing I'd keep in mind is how concentrated the rare beats are. Record 232 alone accounts for 1,382 of the 1,782 S beats. For F beats, 362 of 387 come from record 213.
 
 ## v1 against v2
 
 <details>
 <summary><b>Show the v1 and v2 demos and recall charts</b></summary>
 
-Both demos use the same section of record 200 (966–974 s). Full videos are in the [v2.0 release](https://github.com/IbaadGEO/ecg-arrhythmia-cnn/releases/tag/v2.0); they were recorded before the current explorer theme.
+I kept the same eight seconds of record 200 (966–974 s) in both demos. In v2 you can see the false alarms I left unmarked in v1. I recorded the [full videos](https://github.com/IbaadGEO/ecg-arrhythmia-cnn/releases/tag/v2.0) before I changed the explorer theme.
 
 <table>
 <tr>
@@ -156,9 +176,9 @@ Fonts are stored in `static/fonts/`, each with its SIL Open Font License 1.1 fil
 
 ## Run it
 
-The [live explorer](https://ecg-beat-explorer.streamlit.app) loads saved checkpoints without retraining. The instructions below cover installation, local use, hosting, retraining, demo videos and the code layout.
+If you just want to try the saved models, open the [live explorer](https://ecg-beat-explorer.streamlit.app). You can also run them locally without training anything.
 
-Code and protocol: [WALKTHROUGH.md](WALKTHROUGH.md) · v1 results and corrections: [historical/v1/README.md](historical/v1/README.md) · File licences: [DATA-LICENCES.md](DATA-LICENCES.md)
+[WALKTHROUGH.md](WALKTHROUGH.md) · [historical/v1/README.md](historical/v1/README.md) · [DATA-LICENCES.md](DATA-LICENCES.md)
 
 <details>
 <summary><b>Install, run, retrain, render</b></summary>
@@ -173,7 +193,7 @@ python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt
 ```
 
-Training requires the complete [MIT-BIH Arrhythmia Database v1.0.0](https://physionet.org/content/mitdb/1.0.0/). Extract it to `data/mitdb/`, with files such as `data/mitdb/100.hea`, `100.dat` and `100.atr`. For the explorer, this download is optional: missing records are fetched from PhysioNet on demand (three files, about 2 MB per record).
+To retrain the models, extract the full [MIT-BIH Arrhythmia Database v1.0.0](https://physionet.org/content/mitdb/1.0.0/) into `data/mitdb/`. Check that `data/mitdb/100.hea`, `100.dat` and `100.atr` are there. For the explorer alone, you can skip this download. It fetches missing recordings from PhysioNet as you select them (three files, about 2 MB per recording).
 
 ### Explore the saved models (no training needed)
 
@@ -199,7 +219,7 @@ The free tier provides roughly 0.7–2.7 GB RAM. The explorer used about 0.75 GB
 .venv/Scripts/python summarize.py runs/my_run                   # writes runs/my_run/summary.md
 ```
 
-`run_experiments.py` will not overwrite an existing run. Each run saves partition membership, seeds, hyperparameters and software versions to `config.json`. CUDA training is seeded and deterministic where supported, but some PyTorch kernels can still produce small differences between runs.
+Choose a new output folder each time because `run_experiments.py` won't overwrite an existing run. I save the split, seeds, hyperparameters and software versions in `config.json`. I set the CUDA seeds and use deterministic operations where supported. Some PyTorch kernels can still give slightly different results.
 
 ### Render a demo video
 
@@ -226,13 +246,12 @@ Requires `ffmpeg` on PATH. The script rejects recordings from subjects present i
 
 ### Limitations
 
-- Beat locations use reference annotations. The project does not detect beats independently.
-- RR features depend on the next beat and whole-recording mean, so classification is offline only.
-- The AAMI N group also contains bundle branch block and escape beats. It is not equivalent to normal sinus rhythm.
-- Validation uses one small, fixed partition containing 30 F beats. There is no cross-validation.
-- Rare classes are concentrated in a few test records: record 232 contains 1,382 of 1,782 S beats, while record 213 contains 362 of 387 F beats.
-- DS2 was already examined during v1, so it cannot be treated as a completely untouched test set.
-- Flattening, shifting and re-timing experiments test one checkpoint using artificial inputs outside its training data. They show what influences the model, not how a heart behaves.
+- I used the annotated beat locations. The CNN doesn't find beats on its own.
+- The RR models need the next beat and the mean interval across the recording, which limits them to offline use.
+- N includes bundle branch block and escape beats, so an N prediction doesn't establish normal sinus rhythm.
+- I used one fixed validation set with just 30 F beats and didn't run cross-validation. A few people also account for most of the S and F test beats.
+- I had already looked at DS2 during v1. Even with the corrected split, I can't describe the entire test set as untouched.
+- The edits in the explorer test one checkpoint at a time using artificial inputs outside the training data.
 
 
 </details>
@@ -271,12 +290,12 @@ Requires `ffmpeg` on PATH. The script rejects recordings from subjects present i
 - Pedregosa, F. et al. (2011) 'Scikit-learn: machine learning in Python', *Journal of Machine Learning Research*, 12(85), pp. 2825–2830.
 - Xie, C., McCullum, L., Johnson, A., Pollard, T., Gow, B. and Moody, B. (2023) *Waveform Database Software Package (WFDB) for Python* (version 4.1.0). PhysioNet. doi:10.13026/9njx-6322. (Version 4.3.1 from PyPI was used.)
 
-Accessed 9 November 2026. Kachuee, Fazeli and Sarrafzadeh (2018) provided the pre-segmented Kaggle MIT-BIH dataset. I did not use it because each row has 187 samples and a label but no recording ID, making a patient-separated split impossible.
+Accessed 9th of November 2026. Kachuee, Fazeli and Sarrafzadeh (2018) provided the pre-segmented Kaggle MIT-BIH dataset. I did not use it because each row has 187 samples and a label but no recording ID, making a patient-separated split impossible.
 
 </details>
 
 > [!NOTE]
-> This project is **not a medical device**. It uses MIT-BIH Arrhythmia Database recordings and annotations. Every result traces to the code and outputs in this repository, and the original version, mistakes included, is kept in [historical/v1](historical/v1/README.md).
+> This project is **not a medical device**. I used MIT-BIH recordings and annotations. I've kept the code and results from my first attempt, including the mistakes, in [historical/v1](historical/v1/README.md).
 
 ## Licence
 
