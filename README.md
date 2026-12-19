@@ -10,9 +10,6 @@
 
 </div>
 
-> [!NOTE]
-> This is a personal learning project covering coding, data, machine learning and geoscience, not commissioned research or a professional study. It is **not a medical device**. I used published MIT-BIH Arrhythmia Database recordings and reference annotations. The results can be traced to the code and outputs in this repository. I have also kept the original version, including its documented mistakes, in [historical/v1](historical/v1/README.md).
-
 <div align="center">
 
 <img src="docs/media/explorer.webp" width="100%" alt="The explorer's live monitor: an ECG trace from record 200 sweeps across the screen; the model's label appears above each beat once its input is complete, the cardiologists' label sits below, and a side panel shows the latest beat's percentages, the alarm meter and a running tally">
@@ -277,6 +274,9 @@ Requires `ffmpeg` on PATH. The script rejects recordings from subjects present i
 Accessed 9 November 2026. Kachuee, Fazeli and Sarrafzadeh (2018) provided the pre-segmented Kaggle MIT-BIH dataset. I did not use it because each row has 187 samples and a label but no recording ID, making a patient-separated split impossible.
 
 </details>
+
+> [!NOTE]
+> This project is **not a medical device**. It uses MIT-BIH Arrhythmia Database recordings and annotations. Every result traces to the code and outputs in this repository, and the original version, mistakes included, is kept in [historical/v1](historical/v1/README.md).
 
 ## Licence
 
