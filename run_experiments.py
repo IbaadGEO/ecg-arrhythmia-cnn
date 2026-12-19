@@ -6,7 +6,7 @@ Each model is trained once and evaluated on both test protocols:
   strict        DS2 without 202 (21 recordings, no subject shared with training/validation)  <- headline
   conventional  full DS2 (22 recordings; 202 shares a subject with training record 201)       <- comparison only
 """
-import argparse, json, platform, sys, time
+import argparse, json, sys, time
 from importlib.metadata import version
 from pathlib import Path
 
@@ -23,9 +23,8 @@ CONFIGS = {"cnn/plain": (False, False), "cnn/weighted": (False, True),
 
 def versions():
     v = {p: version(p) for p in ("torch", "numpy", "wfdb", "scikit-learn", "matplotlib")}
-    v["python"] = sys.version.split()[0]; v["platform"] = platform.platform()
+    v["python"] = sys.version.split()[0]
     v["cuda"] = torch.version.cuda
-    v["gpu"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
     return v
 
 

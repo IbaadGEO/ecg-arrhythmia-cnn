@@ -6,7 +6,7 @@ Created 2026-11-08 19:01:01 · seeds [0, 1, 2] · `run_experiments.py --out runs
 - Validation records (6): [106, 122, 124, 205, 220, 223]
 - Strict test records (21): [100, 103, 105, 111, 113, 117, 121, 123, 200, 210, 212, 213, 214, 219, 221, 222, 228, 231, 232, 233, 234]
 - Conventional test adds 202, which shares subject [201] with training.
-- Versions: torch 2.14.1+cu126, numpy 2.5.4, wfdb 4.3.1, scikit-learn 1.9.1, matplotlib 3.11.2, python 3.13.7, platform Windows-11-10.0.26300-SP0, cuda 12.6, gpu NVIDIA GeForce RTX 3060 Ti
+- Versions: torch 2.14.1+cu126, numpy 2.5.4, wfdb 4.3.1, scikit-learn 1.9.1, matplotlib 3.11.2, python 3.13.7, cuda 12.6
 
 Values are **mean ± sd over seeds** (training randomness) and **95% patient-cluster bootstrap CI** of the seed-averaged metric (which patients were tested; subjects resampled with replacement). The two are separate.
 

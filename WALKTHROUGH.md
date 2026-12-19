@@ -252,7 +252,7 @@ The title comes from the loaded model, for example "CNN + RR, class-weighted (se
 
 ```bash
 .venv/Scripts/python -m pytest                          # 28 tests
-.venv/Scripts/python run_experiments.py --out runs/new  # 4 configs × 3 seeds, ~5 min on RTX 3060 Ti
+.venv/Scripts/python run_experiments.py --out runs/new  # 4 configs × 3 seeds, ~5 min on a consumer GPU
 .venv/Scripts/python summarize.py runs/new
 .venv/Scripts/python demo.py --checkpoint runs/new/checkpoints/<model>.pt --record 200
 .venv/Scripts/streamlit run explorer.py

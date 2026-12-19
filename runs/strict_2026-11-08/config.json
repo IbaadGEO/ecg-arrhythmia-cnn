@@ -134,8 +134,6 @@
     "scikit-learn": "1.9.1",
     "matplotlib": "3.11.2",
     "python": "3.13.7",
-    "platform": "Windows-11-10.0.26300-SP0",
-    "cuda": "12.6",
-    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+    "cuda": "12.6"
   }
 }

@@ -185,7 +185,7 @@ If you just want to try the saved models, open the [live explorer](https://ecg-b
 
 ### Install
 
-I tested this on Windows 11 with Python 3.13.7 and an RTX 3060 Ti. Dependencies are pinned in `requirements.txt`. Linux installs CPU-only PyTorch by default. For Linux GPU training, install the CUDA build first and remove the `+cpu` line.
+I used Python 3.13. Dependencies are pinned in `requirements.txt`. Linux installs CPU-only PyTorch by default. For Linux GPU training, install the CUDA build first and remove the `+cpu` line.
 
 ```bash
 python -m venv .venv
@@ -215,7 +215,7 @@ The free tier provides roughly 0.7–2.7 GB RAM. The explorer used about 0.75 GB
 
 ```bash
 .venv/Scripts/python -m pytest                                  # 28 unit tests
-.venv/Scripts/python run_experiments.py --out runs/my_run       # 4 configs x 3 seeds, about 5 min on an RTX 3060 Ti
+.venv/Scripts/python run_experiments.py --out runs/my_run       # 4 configs x 3 seeds, about 5 min on a consumer GPU
 .venv/Scripts/python summarize.py runs/my_run                   # writes runs/my_run/summary.md
 ```
 

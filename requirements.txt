@@ -1,4 +1,4 @@
-# Tested with Python 3.13.7 on Windows 11, RTX 3060 Ti (CUDA 12.6).
+# Tested with Python 3.13 and CUDA 12.6.
 # torch: install first from the PyTorch index for GPU, e.g.
 #   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
 # (plain `pip install torch==2.14.1` gives the CPU build)
