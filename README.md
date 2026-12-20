@@ -294,8 +294,9 @@ Accessed 9th of November 2026. Kachuee, Fazeli and Sarrafzadeh (2018) provided t
 
 </details>
 
-> [!NOTE]
-> This project is **not a medical device**. I used MIT-BIH recordings and annotations. I've kept the code and results from my first attempt, including the mistakes, in [historical/v1](historical/v1/README.md).
+## Notices
+
+This is a learning project and not a medical device. I used MIT-BIH recordings and annotations. I've kept the code and results from my first attempt, including the mistakes, in [historical/v1](historical/v1/README.md).
 
 ## Licence
 

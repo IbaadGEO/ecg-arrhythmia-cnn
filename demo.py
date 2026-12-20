@@ -93,7 +93,7 @@ def render(d, model, meta, out):
             lines += [("Abnormal alarm (any S/V/F):", 18, DIM),
                       (f"caught {tp} / {ab} abnormal beats  ·  {tp} of {n_alarm} alarms were real", 18, FG),
                       (f"false alarms on N-group beats: {fa} / {c['support']['N']} ({fa / max(c['support']['N'], 1):.1%})", 18, FG),
-                      (f"{alarm_rule}  ·  research demo, not a medical device", 13, DIM)]
+                      (alarm_rule, 13, DIM)]
             card(lines, top=0.88)
             return
         now = (f - INTRO) / FPS

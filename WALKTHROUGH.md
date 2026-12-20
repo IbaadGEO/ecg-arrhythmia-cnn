@@ -238,7 +238,6 @@ The title comes from the loaded model, for example "CNN + RR, class-weighted (se
 - Test classes are concentrated in a few people (S → 232, F → 213).
 - DS2 is not untouched (see §3).
 - The N group is broader than "normal sinus".
-- Research only, not a medical device.
 
 ### Optional extensions (not implemented)
 

@@ -119,8 +119,7 @@ def checkpoints():
 
 
 st.title("ECG beat explorer")
-st.caption("MIT-BIH Arrhythmia Database · offline classification at expert-annotated beat positions · "
-           "research demo, not a medical device")
+st.caption("MIT-BIH Arrhythmia Database · offline classification at expert-annotated beat positions")
 
 with st.sidebar:
     cks = checkpoints()
