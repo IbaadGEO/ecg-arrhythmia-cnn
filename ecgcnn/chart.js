@@ -45,7 +45,8 @@ export default function (component) {
     el("text", { x: (L + w) / 2, y: H - 3, "text-anchor": "middle" }, svg).textContent = d.xlabel;
     if (d.validated !== null) {
       el("line", { x1: X(d.validated), x2: X(d.validated), y1: T, y2: Y(0), stroke: "#a9b2b9", "stroke-dasharray": "4 4" }, svg);
-      el("text", { x: X(d.validated) + 5, y: Y(0) - 6 }, svg).textContent = `validated ${d.validated.toFixed(2)}`;
+      const left = d.thr > d.validated;  // keeps the label clear of the current threshold line
+      el("text", { x: X(d.validated) + (left ? -5 : 5), y: Y(0) - 6, "text-anchor": left ? "end" : "start" }, svg).textContent = `validated ${d.validated.toFixed(2)}`;
     }
     d.series.forEach((s, k) => {
       let path = "", open = false;

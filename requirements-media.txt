@@ -1,0 +1,2 @@
+# For record_media.py only; install after requirements.txt
+playwright==1.66.1

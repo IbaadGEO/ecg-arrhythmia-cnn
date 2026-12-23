@@ -110,7 +110,7 @@ const SCENES = {
         txt(ctx, "LATEST BEAT", rx, ry + 10, { font: `600 12px ${HEAD}`, color: C.text });
         if (latest >= 0) {
           const bt = d.beats[latest], grow = ease((t - bt.ready) / 0.35);
-          probBars(ctx, rx, ry + 22, rw, 20, d.names, bt.probs, grow, bt.pred);
+          probBars(ctx, rx, ry + 22, rw - 4, 20, d.names, bt.probs, grow, bt.pred);
           gauge(ctx, rx, ry + 118, rw - 4, bt.pabn * grow, d.thr, "abnormal score");
         } else txt(ctx, "waiting for the first full window", rx, ry + 40, { font: `11px ${BODY}`, color: C.muted });
         txt(ctx, "TOTAL", rx, ry + 178, { font: `600 12px ${HEAD}`, color: C.text });
@@ -277,7 +277,7 @@ const SCENES = {
         // softmax and alarm
         const rx = nar ? 0 : half + 24, rw = w - rx, oy = nar ? h : 0, u = ease(phase(t, 3.8, 5.0));
         txt(ctx, "PROBABILITIES (SOFTMAX)", rx, oy + 10, { font: `600 12px ${HEAD}`, color: u > 0 ? C.text : C.muted });
-        probBars(ctx, rx, oy + top, rw, rowH, d.names, d.probs, u, d.probs.indexOf(Math.max(...d.probs)));
+        probBars(ctx, rx, oy + top, rw - 4, rowH, d.names, d.probs, u, d.probs.indexOf(Math.max(...d.probs)));
         const g = ease(phase(t, 5.2, 6.2));
         if (g > 0) gauge(ctx, rx, oy + top + rowH * 4 + 16, rw - 4, (1 - d.probs[0]) * g, d.thr, "abnormal score = 100% − N group");
       },
@@ -308,11 +308,11 @@ const SCENES = {
         }
         // the curve so far
         frame(ctx, 0, by, w, bh);
-        const X = (i) => (i / (n - 1)) * w, Y = (v) => by + bh - v * bh;
+        const X = (i) => 5 + (i / (n - 1)) * (w - 10), Y = (v) => by + bh - v * bh;  // room for the marker at both ends
         ctx.setLineDash([4, 4]); line(ctx, [[0, Y(d.thr)], [w, Y(d.thr)]], C.gold, 1); ctx.setLineDash([1, 3]);
         line(ctx, [[0, Y(d.base)], [w, Y(d.base)]], C.muted, 1); ctx.setLineDash([]);
         txt(ctx, "alarm", w - 4, Y(d.thr) - 8, { font: `10px ${MONO}`, color: C.gold, align: "right" });
-        txt(ctx, "unchanged beat", 4, Y(d.base) - 8, { font: `10px ${MONO}`, color: C.muted });
+        txt(ctx, "unchanged beat", 4, Y(d.base) - 20, { font: `10px ${MONO}`, color: C.muted });
         line(ctx, Array.from(d.pabn.slice(0, k + 1), (v, i) => [X(i), Y(v)]), C.teal, 1.8);
         ctx.fillStyle = d.pabn[k] >= d.thr ? C.status[2] : C.teal; ctx.beginPath(); ctx.arc(X(k), Y(d.pabn[k]), 4, 0, 7); ctx.fill();
         txt(ctx, `abnormal score: ${(d.pabn[k] * 100).toFixed(0)}%`, 0, h - 14, { font: `12px ${MONO}` });

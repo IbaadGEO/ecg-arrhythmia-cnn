@@ -273,7 +273,7 @@ Requires `ffmpeg` on PATH. The script rejects recordings from subjects present i
 - Data: wfdb 4.3.1 reads PhysioNet ECG recordings and annotations.
 - Evaluation and plots: project-specific confusion-matrix metrics and patient bootstrap, with matplotlib using `observatory.mplstyle`.
 - Explorer: Streamlit 1.67 with `.streamlit/config.toml`. The animations use canvas JavaScript (`ecgcnn/live.js`) and the threshold chart uses SVG (`ecgcnn/chart.js`), both through `st.components.v2`, embedded in the page with the same fonts.
-- Video and images: matplotlib and ffmpeg for demos; Playwright (headless Chrome) and Pillow for README captures (`record_media.py`); `readme_figures.py` draws the ECG strips and the weighting chart.
+- Video and images: matplotlib and ffmpeg for demos; Playwright and Pillow for README captures (`record_media.py`); `readme_figures.py` draws the ECG strips and the weighting chart.
 - Tests: 28 pytest tests for subject separation, labels, RR features, metrics, checkpoint loading, on-demand downloads and explanation calculations, including the exact sum of shape, timing and bias scores.
 
 </details>
