@@ -286,7 +286,7 @@ with tab_beat:
             st.progress(float(p_abn[i]), text=f"Model abnormal score: {p_abn[i]:.0%} "
                                               f"(alarm threshold {thr:.0%})")
             st.caption("In the trace, model predictions are above each beat and the cardiologists' labels are below. "
-                       "The shaded area shows the input window. These are model scores, not medical certainty.")
+                       "The shaded area shows the input window. The percentages are model scores.")
         st.markdown("Model probabilities (softmax outputs, not calibrated confidence):")
         order = np.argsort(probs[i])  # barh draws bottom-up, so the largest ends on top
         fig, ax = subplots((3.6, 1.7))
