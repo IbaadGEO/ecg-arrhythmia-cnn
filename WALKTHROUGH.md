@@ -1,6 +1,6 @@
-# Project Walkthrough: Classifying Heartbeats with a 1D CNN
+# Methods and results
 
-This document goes through the project from start to finish: the question, the data, how it is split, each part of the code, the results and their limits. The [README](README.md) is the short version, and [runs/strict_2026-11-08/summary.md](runs/strict_2026-11-08/summary.md) holds every number with its counts.
+Data, splits, code, results and limitations of the project. The [README](README.md) is a summary, and [runs/strict_2026-11-08/summary.md](runs/strict_2026-11-08/summary.md) holds every number with its counts.
 
 ---
 
@@ -8,21 +8,21 @@ This document goes through the project from start to finish: the question, the d
 
 An **ECG** records the heart's electrical activity. Each beat makes a recognisable wave whose sharpest spike, the QRS complex, peaks at the **R peak**. The AAMI EC57 standard groups beat types into four classes:
 
-| Class | What it contains | What it looks like |
+| Class | What it contains | Appearance |
 |---|---|---|
 | **N group** | Normal sinus beats **plus** bundle branch block (L, R) and atrial/nodal escape beats (e, j) | Mostly the regular shape and rhythm. Not every N-group beat is ordinary sinus rhythm |
 | **S** supraventricular | Premature beats from the atria or AV junction (A, a, J, S) | Shape close to normal, but **early** |
 | **V** ventricular | Premature ventricular contractions and ventricular escape (V, E) | Wide, tall, unusual QRS |
 | **F** fusion | A normal and a ventricular beat firing together (F) | A mix of the two |
 
-**The project's question:** does **class-weighted** cross-entropy improve **per-class recall** on the rare classes (S, V, F), compared with plain cross-entropy, for people the model was not trained on?
+**Research question:** whether **class-weighted** cross-entropy improves **per-class recall** on the rare classes (S, V, F), compared with plain cross-entropy, on people outside the training data.
 
-**What the model does:** for each beat whose **location a cardiologist annotated**, it decides which class it is. This is offline classification. It does not find beats by itself and does not run live.
+**Task:** each beat is classified at its **annotated position**. Classification is offline, and beat detection is not included.
 
-### Two different questions
+### Two measures
 
-- **Exact class:** is a V beat called V? (4-class argmax, per-class recall and precision)
-- **Abnormal flag:** is an S/V/F beat called *anything other than N*? (flag recall and precision)
+- **Exact class:** the 4-class argmax, scored with per-class recall and precision
+- **Abnormal flag:** any S, V or F beat predicted as a class other than N, scored with flag recall and precision
 
 A model can flag an S beat by calling it V. That counts as flagged, but the class is wrong. Both are reported, separately.
 
@@ -59,7 +59,7 @@ SPLITS = {"strict": {...test: DS2 without 202}, "conventional": {...test: DS2}}
 | Validation | 6 | 13,420 (12,078 / 201 / 1,111 / 30) |
 | Strict test | 21 | 47,532 (42,163 / 1,782 / 3,200 / 387) |
 
-**Honesty note:** DS2 results had already been looked at during the first version of the project (`historical/v1`). The revised protocol makes every choice on validation data, but DS2 is not a pristine holdout.
+DS2 results had been seen during the first version of the project (`historical/v1`). The revised protocol makes every choice on validation data, but DS2 is not a fully unseen test set.
 
 ---
 
@@ -85,11 +85,11 @@ The RR interval is the time between consecutive R peaks. For each beat:
 | `pre / mean` | previous RR ÷ the recording's mean RR |
 | `post / mean` | **next** RR ÷ mean RR |
 | `local / mean` | mean of the last 10 RRs ÷ mean RR |
-| `pre / post` | well below 1 means "early beat, then a pause" |
+| `pre / post` | well below 1 indicates an early beat followed by a pause |
 
-These features are **offline-only**. They use the **next** beat, and they divide by the **whole recording's** mean RR, which includes the future. The demo waits until the next beat has arrived before it shows a label, but that only hides the first problem; whole-record normalisation would still not be possible in a live monitor.
+These features are **offline-only**. They use the **next** beat, and they divide by the **whole recording's** mean RR, which includes the future. The demo waits until the next beat has arrived before it shows a label, but whole-record normalisation would still not be possible in a live monitor.
 
-Input checks: fewer than 3 beats, or non-increasing beat positions, raise a clear `ValueError`. So do missing `.hea/.dat/.atr` files and a missing MLII lead. All of these are unit-tested.
+Input checks: fewer than 3 beats, or non-increasing beat positions, raise a `ValueError`. So do missing `.hea/.dat/.atr` files and a missing MLII lead. All of these are unit-tested.
 
 ---
 
@@ -140,16 +140,16 @@ The v1 checkpoints are bare weight files. They load only with an **explicit** `l
 
 Everything is computed from confusion matrices (rows = reference, columns = prediction):
 
-| Metric | Question |
+| Metric | Definition |
 |---|---|
 | Accuracy | fraction of all beats with the right class (dominated by the N group) |
-| Recall per class | of the real X beats, how many were called X? |
-| Precision per class | of the beats called X, how many really were X? |
+| Recall per class | share of reference X beats predicted as X |
+| Precision per class | share of beats predicted as X that are X |
 | F1 per class | 2TP / (2TP + FP + FN) |
 | Macro F1, balanced accuracy | unweighted means over the 4 classes (balanced accuracy = mean recall) |
-| Flag recall | of the S/V/F beats, how many were called non-N? |
-| Flag precision | of the beats called non-N, how many really were S/V/F? |
-| N-group false-positive rate | of the N-group beats, how many were called non-N? |
+| Flag recall | share of S/V/F beats predicted as non-N |
+| Flag precision | share of beats predicted as non-N that are S/V/F |
+| N-group false-positive rate | share of N-group beats predicted as non-N |
 | Raw and row-normalised confusion matrices, per-patient results | in `metrics.json` and `summary.md` |
 
 **Undefined is not zero.** If a class is absent, or never predicted, its recall or precision is stored as `None` together with the reason. For example, when a seed never predicts F, its F precision shows as "n/a".
@@ -172,10 +172,10 @@ Per-class recall, mean ± sd over seeds, with the 95% patient CI in brackets:
 | CNN+RR, plain | 86.0 ± 6.0 [77.2, 93.2] | 2.2 ± 1.5 [0.5, 10.7] | 92.2 ± 2.6 [82.7, 96.6] | 0.4 ± 0.7 [0.0, 0.5] |
 | CNN+RR, weighted | 87.1 ± 3.7 [80.9, 93.1] | 3.4 ± 1.3 [0.6, 16.3] | 85.7 ± 6.4 [71.6, 93.5] | 12.1 ± 20.4 [0.0, 12.9] |
 
-### What this shows
+### Findings
 
-1. **Class weighting did not reliably improve rare-class recall here.**
-   - S recall averages below 4% in every configuration; the best single run reaches 4.4%.
+1. **Class weighting did not reliably improve rare-class recall.**
+   - S recall averages below 4% in every configuration; the best single run reaches 5.1%.
    - F recall rises on average, but that average is driven by one seed per configuration (seed 1: 48% CNN/weighted, 36% CNN+RR/weighted). The other seeds are below 6%.
    - V recall drops by about 7 points with weighting.
    - Macro F1 and balanced accuracy differ by less than the seed-to-seed spread.
@@ -195,9 +195,9 @@ The validation-selected model is **CNN+RR, weighted, seed 1**, with threshold 0.
 
 [`demo.py`](demo.py)
 
-1. **Load the checkpoint** from its metadata, and refuse any record whose **subject** is in the checkpoint's training or validation records ([inference.py:16](ecgcnn/inference.py:16)). It also checks that ffmpeg exists, that the input files exist, and it won't overwrite an existing video without `--force`.
+1. **Load the checkpoint** from its metadata, and refuse any record whose **subject** is in the checkpoint's training or validation records ([inference.py:16](ecgcnn/inference.py:16)). It also checks that ffmpeg exists, that the input files exist, and it does not overwrite an existing video without `--force`.
 2. **Run the model** on the whole recording in batches.
-3. **Pick the 20 s segment** with the most annotated abnormal beats. The video **says so on screen**, and it ends with whole-recording results.
+3. **Pick the 20 s segment** with the most annotated abnormal beats. This is stated on screen. The video ends with whole-recording results.
 4. **Draw each beat:**
    - top: the predicted class, outlined white when an alarm is raised
    - middle: the reference class
@@ -224,9 +224,9 @@ The title comes from the loaded model, for example "CNN + RR, class-weighted (se
   - ±3 s context and the 504-sample model input.
   - A status label (word and colour), reference, prediction and alarm for the selected beat, with its sorted model probabilities.
   - RR intervals in seconds and as ratios.
-  - The *A simpler explanation* panel with the same result in plain language ([explain.py](ecgcnn/explain.py) `plain_summary`).
+  - The *Summary* panel with the same result in words ([explain.py](ecgcnn/explain.py) `plain_summary`).
 - **How it works tab:** a live monitor replaying 20 s around the selected beat, then five steps on that beat (input window, first-layer detectors, the four blocks, the score split into shape, timing and bias, and edited-input sweeps). The numbers come from [explain.py](ecgcnn/explain.py), which a test checks against the model's own output; [live.js](ecgcnn/live.js) only draws them.
-- **Caching:** records, models and probabilities are cached, so moving the slider doesn't rerun the model.
+- **Caching:** records, models and probabilities are cached, so moving the slider does not rerun the model.
 
 ---
 
@@ -236,13 +236,13 @@ The title comes from the loaded model, for example "CNN + RR, class-weighted (se
 - RR features look ahead (the next beat and the whole-recording mean).
 - The validation partition is small and fixed. There is no cross-validation, and the F class is tiny there (30 beats).
 - Test classes are concentrated in a few people (S → 232, F → 213).
-- DS2 is not untouched (see §3).
+- DS2 results were seen during version 1 (see §3).
 - The N group is broader than "normal sinus".
 
 ### Optional extensions (not implemented)
 
 - **Patient-specific baseline:** compare each beat with templates built from the same patient's earlier, unlabelled beats.
-- **Noise robustness:** use the PhysioNet NST noise tracks. The prepared NST records are built from training records 118 and 119, so they can't serve as unseen-patient tests.
+- **Noise robustness:** use the PhysioNet NST noise tracks. The prepared NST records are built from training records 118 and 119, so they cannot serve as unseen-patient tests.
 - **Automatic beat detection:** a detected-peak mode, scored by missed and extra beats.
 
 ---
@@ -261,9 +261,9 @@ The title comes from the loaded model, for example "CNN + RR, class-weighted (se
 
 | Term | Meaning |
 |---|---|
-| R peak / RR interval | the beat's main spike / time between consecutive spikes |
+| R peak / RR interval | the largest deflection of the beat / time between consecutive spikes |
 | AAMI N group | N plus L, R, e, j beat labels; broader than normal sinus rhythm |
-| Recall / precision | "did we find them?" / "were our calls right?" |
+| Recall / precision | share of a class that is detected / share of predictions that are correct |
 | Flag | any S/V/F beat predicted as a non-N class |
 | Alarm | p_abnormal = 1 − p(N) ≥ threshold, a separate decision from argmax |
 | Subject-disjoint | no person appears in more than one partition |

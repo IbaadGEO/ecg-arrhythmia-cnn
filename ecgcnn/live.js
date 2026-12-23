@@ -94,7 +94,7 @@ const SCENES = {
         line(ctx, pts, C.teal, 1.6);
         if (pts.length) { const [cx, cy] = pts[pts.length - 1]; ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, 7); ctx.fill(); }
         txt(ctx, "MODEL", px - 8, py + 14, { font: `600 10px ${HEAD}`, color: C.muted, align: "right" });
-        txt(ctx, "EXPERTS", px - 8, py + ph - 12, { font: `600 10px ${HEAD}`, color: C.muted, align: "right" });
+        txt(ctx, "LABEL", px - 8, py + ph - 12, { font: `600 10px ${HEAD}`, color: C.muted, align: "right" });
         let latest = -1; const tally = [0, 0, 0, 0], seen = { all: 0, abn: 0, alarmed: 0 };
         d.beats.forEach((bt, k) => {
           if (bt.ready > t) return;
@@ -111,11 +111,11 @@ const SCENES = {
         if (latest >= 0) {
           const bt = d.beats[latest], grow = ease((t - bt.ready) / 0.35);
           probBars(ctx, rx, ry + 22, rw, 20, d.names, bt.probs, grow, bt.pred);
-          gauge(ctx, rx, ry + 118, rw - 4, bt.pabn * grow, d.thr, "chance not ordinary");
-        } else txt(ctx, "waiting for the first full window…", rx, ry + 40, { font: `11px ${BODY}`, color: C.muted });
-        txt(ctx, "SO FAR", rx, ry + 178, { font: `600 12px ${HEAD}`, color: C.text });
-        const rows = [["beats read", `${seen.all}`, C.text], ["correct", `${tally[0]}`, C.text],
-          ["alarm, wrong type", `${tally[1]}`, C.status[1]], ["missed", `${tally[2]}`, C.status[2]], ["false alarms", `${tally[3]}`, C.status[3]]];
+          gauge(ctx, rx, ry + 118, rw - 4, bt.pabn * grow, d.thr, "abnormal score");
+        } else txt(ctx, "waiting for the first full window", rx, ry + 40, { font: `11px ${BODY}`, color: C.muted });
+        txt(ctx, "TOTAL", rx, ry + 178, { font: `600 12px ${HEAD}`, color: C.text });
+        const rows = [["beats", `${seen.all}`, C.text], ["correct", `${tally[0]}`, C.text],
+          ["alarm, wrong class", `${tally[1]}`, C.status[1]], ["missed", `${tally[2]}`, C.status[2]], ["false alarms", `${tally[3]}`, C.status[3]]];
         rows.forEach(([l, v, c], k) => {
           txt(ctx, l, rx, ry + 198 + k * 17, { font: `11px ${BODY}`, color: c });
           txt(ctx, v, w - 4, ry + 198 + k * 17, { font: `11px ${MONO}`, align: "right" });
@@ -151,8 +151,8 @@ const SCENES = {
           pts.push([lerp(x0, x1, cut), lerp(yRaw, yZ, resc)]);
         }
         line(ctx, pts, C.teal, 1.6);
-        const msg = t < 1.4 ? "1 · a 1.4 s slice centred on this beat's main spike"
-          : t < 3.2 ? `2 · cut out: ${d.x.length} measurements` : "3 · rescaled: average 0, typical spread 1, so only the shape is left";
+        const msg = t < 1.4 ? "1 · 1.4 s window centred on the R peak"
+          : t < 3.2 ? `2 · ${d.x.length} samples` : "3 · normalised to mean 0, standard deviation 1";
         txt(ctx, msg, pad, h - 26, { font: fit(ctx, msg, w - 2 * pad, 12, BODY), color: C.text });
         txt(ctx, resc > 0.5 ? "units: standard deviations" : "units: millivolts", w - pad, nar ? h - 6 : h - 26, { font: `11px ${MONO}`, color: C.muted, align: "right" });
       },
@@ -176,7 +176,7 @@ const SCENES = {
         ctx.beginPath(); ctx.moveTo(X(0), A(0));
         for (let i = 0; i <= k; i++) ctx.lineTo(X(i), A(d.act[i]));
         ctx.lineTo(X(k), A(0)); ctx.closePath(); ctx.fillStyle = "rgba(242,201,76,0.45)"; ctx.fill();
-        txt(ctx, "detector output", 6, top + ph - 10 - ph * 0.3, { font: `10px ${HEAD}`, color: C.gold });
+        txt(ctx, "filter output", 6, top + ph - 10 - ph * 0.3, { font: `10px ${HEAD}`, color: C.gold });
         // the 7-sample window under the detector
         const a = Math.max(0, k - 3), b = Math.min(n - 1, k + 3);
         ctx.strokeStyle = C.gold; ctx.lineWidth = 1.5; ctx.strokeRect(X(a) - 2, top + 2, X(b) - X(a) + 4, ph * 0.64);
@@ -197,9 +197,9 @@ const SCENES = {
         txt(ctx, "weights", ix, it + 76, { font: `10px ${BODY}`, color: C.muted });
         txt(ctx, "multiply and add", ix, it + 140, { font: `11px ${BODY}`, color: C.muted });
         txt(ctx, sum.toFixed(2), ix + iw - 10, it + 140, { font: `13px ${MONO}`, align: "right" });
-        txt(ctx, d.bn ? "after learned scaling + ReLU" : "ReLU (negatives → 0)", ix, it + 162, { font: `11px ${BODY}`, color: C.muted });
+        txt(ctx, d.bn ? "after batch norm + ReLU" : "ReLU (negatives → 0)", ix, it + 162, { font: `11px ${BODY}`, color: C.muted });
         txt(ctx, d.act[k].toFixed(2), ix + iw - 10, it + 162, { font: `13px ${MONO}`, color: C.gold, align: "right" });
-        txt(ctx, `${((k - n / 2) / d.fs).toFixed(2)} s from the main spike`, 0, h - 16, { font: `11px ${MONO}`, color: C.muted });
+        txt(ctx, `${((k - n / 2) / d.fs).toFixed(2)} s from the R peak`, 0, h - 16, { font: `11px ${MONO}`, color: C.muted });
       },
     };
   },
@@ -215,7 +215,7 @@ const SCENES = {
         let y = 4;
         const [xlo, xhi] = extent(d.x), rev0 = ease(phase(t, 0.2, 1.2));
         txt(ctx, "INPUT", 0, y + bh / 2 - 7, { font: `600 12px ${HEAD}` });
-        txt(ctx, `${d.x.length} numbers`, 0, y + bh / 2 + 8, { font: `10px ${MONO}`, color: C.muted });
+        txt(ctx, `${d.x.length} samples`, 0, y + bh / 2 + 8, { font: `10px ${MONO}`, color: C.muted });
         const m = Math.floor(rev0 * d.x.length);
         line(ctx, Array.from(d.x.slice(0, m), (v, i) => [lw + (i / (d.x.length - 1)) * pw, y + 2 + (1 - (v - xlo) / (xhi - xlo)) * (bh - 4)]), C.teal, 1.2);
         frame(ctx, lw, y, pw, bh); y += bh + gap;
@@ -232,7 +232,7 @@ const SCENES = {
         });
         // averaging: the last layer's rows collapse into one number per detector
         const u = ease(phase(t, 6.0, 7.2));
-        txt(ctx, "SUMMARY", 0, y + bh / 2 - 7, { font: `600 12px ${HEAD}` });
+        txt(ctx, "FEATURES", 0, y + bh / 2 - 7, { font: `600 12px ${HEAD}` });
         txt(ctx, `${d.feats.length} averages`, 0, y + bh / 2 + 8, { font: `10px ${MONO}`, color: C.muted });
         const fmax = Math.max(...d.feats, 1e-6), cw = pw / d.feats.length;
         d.feats.forEach((f, i) => {
@@ -246,7 +246,7 @@ const SCENES = {
 
   // the four class scores built from their parts, then turned into percentages and the alarm
   decision(d) {
-    const parts = [["shape", d.shape, C.teal], ["timing", d.timing, C.sky], ["starting point", d.bias, C.muted]].filter((p) => p[1]);
+    const parts = [["shape", d.shape, C.teal], ["timing", d.timing, C.sky], ["bias", d.bias, C.muted]].filter((p) => p[1]);
     return {
       duration: 7,
       extra: (w) => (w < NARROW ? 220 : 0),
@@ -276,10 +276,10 @@ const SCENES = {
         parts.forEach(([nm, , col]) => { ctx.fillStyle = col; ctx.fillRect(lx, ly - 4, 10, 8); txt(ctx, nm, lx + 14, ly, { font: `10px ${BODY}`, color: C.muted }); lx += ctx.measureText(nm).width + 34; });
         // softmax and alarm
         const rx = nar ? 0 : half + 24, rw = w - rx, oy = nar ? h : 0, u = ease(phase(t, 3.8, 5.0));
-        txt(ctx, "PERCENTAGES (SOFTMAX)", rx, oy + 10, { font: `600 12px ${HEAD}`, color: u > 0 ? C.text : C.muted });
+        txt(ctx, "PROBABILITIES (SOFTMAX)", rx, oy + 10, { font: `600 12px ${HEAD}`, color: u > 0 ? C.text : C.muted });
         probBars(ctx, rx, oy + top, rw, rowH, d.names, d.probs, u, d.probs.indexOf(Math.max(...d.probs)));
         const g = ease(phase(t, 5.2, 6.2));
-        if (g > 0) gauge(ctx, rx, oy + top + rowH * 4 + 16, rw - 4, (1 - d.probs[0]) * g, d.thr, "100% − N group = chance not ordinary");
+        if (g > 0) gauge(ctx, rx, oy + top + rowH * 4 + 16, rw - 4, (1 - d.probs[0]) * g, d.thr, "abnormal score = 100% − N group");
       },
     };
   },
@@ -298,13 +298,13 @@ const SCENES = {
           const c = d.centres[k];
           line(ctx, Array.from(d.beat, (v, i) => [X(i), Y(Math.abs(i - c) <= d.hw ? 0 : v)]), C.teal, 1.2);
           ctx.fillStyle = "rgba(242,201,76,0.18)"; ctx.fillRect(X(c - d.hw), top, X(2 * d.hw) - X(0), th);
-          txt(ctx, "flattened stretch", clamp(X(c), 50, w - 50), top + th - 8, { font: `10px ${BODY}`, color: C.gold, align: "center" });
+          txt(ctx, "flattened section", clamp(X(c), 50, w - 50), top + th - 8, { font: `10px ${BODY}`, color: C.gold, align: "center" });
         } else {
           const gap = d.xs[k], unit = (w - 80) / (2 * Math.max(...d.xs)), x0 = 40, x1 = x0 + gap * unit, x2 = x1 + d.post * unit;
           const spike = (x, col) => line(ctx, [[x - 14, top + th * 0.7], [x - 4, top + th * 0.7], [x, top + 10], [x + 4, top + th * 0.85], [x + 10, top + th * 0.7], [x + 30, top + th * 0.7]], col, 1.5);
           spike(x0, C.muted); spike(x1, C.teal); spike(x2, C.muted);
           ctx.fillStyle = C.gold; ctx.fillRect(x0, top + th - 14, x1 - x0, 2);
-          txt(ctx, `gap before: ${gap.toFixed(2)}× average`, clamp((x0 + x1) / 2, 90, w - 90), top + th + 8, { font: `11px ${MONO}`, color: C.gold, align: "center" });
+          txt(ctx, `previous RR: ${gap.toFixed(2)}× average`, clamp((x0 + x1) / 2, 90, w - 90), top + th + 8, { font: `11px ${MONO}`, color: C.gold, align: "center" });
         }
         // the curve so far
         frame(ctx, 0, by, w, bh);
@@ -315,7 +315,7 @@ const SCENES = {
         txt(ctx, "unchanged beat", 4, Y(d.base) - 8, { font: `10px ${MONO}`, color: C.muted });
         line(ctx, Array.from(d.pabn.slice(0, k + 1), (v, i) => [X(i), Y(v)]), C.teal, 1.8);
         ctx.fillStyle = d.pabn[k] >= d.thr ? C.status[2] : C.teal; ctx.beginPath(); ctx.arc(X(k), Y(d.pabn[k]), 4, 0, 7); ctx.fill();
-        txt(ctx, `chance not ordinary: ${(d.pabn[k] * 100).toFixed(0)}%`, 0, h - 14, { font: `12px ${MONO}` });
+        txt(ctx, `abnormal score: ${(d.pabn[k] * 100).toFixed(0)}%`, 0, h - 14, { font: `12px ${MONO}` });
         txt(ctx, d.xlabel, nar ? 0 : w, nar ? h + 6 : h - 14, { font: fit(ctx, d.xlabel, w, 11, BODY), color: C.muted, align: nar ? "left" : "right" });
       },
     };

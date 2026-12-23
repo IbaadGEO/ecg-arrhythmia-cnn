@@ -5,8 +5,8 @@ import torch
 from . import data
 from .model import predict_proba
 
-PLAIN = ["an ordinary-type beat", "an early beat from the heart's upper chambers",
-         "a beat starting in the heart's lower chambers", "a blend of an ordinary and a lower-chamber beat"]
+PLAIN = ["normal group", "supraventricular (an early beat from above the ventricles)",
+         "ventricular (a beat starting in the lower chambers)", "fusion (a normal and a ventricular beat together)"]
 
 
 def _tensor(x):
@@ -92,10 +92,10 @@ def with_pre_rr(r, pre):
 
 
 def plain_summary(ref, pred, p_pred, p_abn, thr, status):
-    """Headline and sentences for a non-expert. status as in inference.beat_status."""
+    """Headline and sentences describing the result. status as in inference.beat_status."""
     if status == 0:
         head = ("The model classified this beat correctly." if pred == ref else
-                "No alarm was needed, even though the model chose the wrong class.")
+                "No alarm was needed, but the model chose the wrong class.")
     else:
         head = ["", "The alarm was correct, but the model chose the wrong class.",
                 "Missed abnormal beat: the model did not raise an alarm.",

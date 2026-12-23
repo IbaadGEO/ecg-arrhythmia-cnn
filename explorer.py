@@ -167,7 +167,7 @@ with st.container(horizontal=True, gap="small"):
     st.metric(f"Beats in record {rec}", f"{len(y):,}", **kw)
     st.metric("Correct class", f"{(pred == y).mean():.1%}", help="Share of beats whose 4-class prediction "
               "matches the cardiologists' label.", **kw)
-    st.metric("Abnormal caught", "n/a" if fl["recall"] is None else f"{fl['recall']:.1%}",
+    st.metric("Abnormal beats detected", "n/a" if fl["recall"] is None else f"{fl['recall']:.1%}",
               help=f"{fl['tp']} of {fl['abnormal']} S/V/F beats raised the alarm at threshold {thr:.2f}.", **kw)
     st.metric("False alarm rate", f"{fl['normal_fpr']:.1%}",
               help=f"{fl['fp']} of {fl['normal']} N-group beats raised the alarm.", **kw)
@@ -179,7 +179,7 @@ with tab_rec:
     st.header("Whole-recording results")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("**Exact class (4-class argmax):** did the model predict the correct AAMI class?")
+        st.markdown("**Exact class:** agreement of the 4-class prediction with the reference label.")
         st.dataframe(pd.DataFrame({
             "class": data.CLASS_NAMES,
             "reference beats": [m["counts"]["support"][c] for c in data.CLASSES],
@@ -187,12 +187,12 @@ with tab_rec:
             "recall": [None if m[f"recall_{c}"] is None else round(m[f"recall_{c}"], 3) for c in data.CLASSES],
             "precision": [None if m[f"precision_{c}"] is None else round(m[f"precision_{c}"], 3) for c in data.CLASSES]}),
             hide_index=True)
-        st.caption("Blank cells mean the value is undefined because the class is absent or never predicted. They do not mean zero.")
+        st.caption("Blank cells mean the value is undefined because the class is absent or never predicted. ")
     with c2:
-        st.markdown("**Abnormal alarm:** did the model flag an S/V/F beat as abnormal, even if it got the class wrong?")
+        st.markdown("**Abnormal alarm:** detection of S, V and F beats, regardless of the predicted class.")
         rows = [("threshold", f"{thr:.2f}" + (" (exploratory)" if exploratory else " (validation-selected)"))]
-        rows += [("abnormal beats alarmed", f"{fl['tp']} / {fl['abnormal']}" + (f" ({fl['recall']:.1%})" if fl['recall'] is not None else "")),
-                 ("alarms that were abnormal", f"{fl['tp']} / {fl['tp'] + fl['fp']}" + (f" ({fl['precision']:.1%})" if fl['precision'] is not None else " (no alarms)")),
+        rows += [("abnormal beats detected", f"{fl['tp']} / {fl['abnormal']}" + (f" ({fl['recall']:.1%})" if fl['recall'] is not None else "")),
+                 ("alarms that were correct", f"{fl['tp']} / {fl['tp'] + fl['fp']}" + (f" ({fl['precision']:.1%})" if fl['precision'] is not None else " (no alarms)")),
                  ("N-group false alarms", f"{fl['fp']} / {fl['normal']} ({fl['normal_fpr']:.1%})")]
         if val_thr is not None and exploratory:
             v = metrics.flag_metrics(y, p_abn, val_thr)
@@ -201,12 +201,12 @@ with tab_rec:
         st.table(pd.DataFrame(rows, columns=["measure", "value"]).set_index("measure"))
         grid = np.round(np.arange(0.01, 1.0, 0.01), 2)
         curve = [metrics.flag_metrics(y, p_abn, t) for t in grid]
-        st.markdown("**At every threshold** (test data, so exploratory)")
+        st.markdown("**Recall and precision by threshold** (test data, exploratory)")
         CHART(key="threshold_chart", data=_plain({
             "x": grid, "thr": thr, "validated": val_thr if exploratory else None, "xlabel": "alarm threshold (p_abnormal)",
             "label": f"Record {rec} at every alarm threshold",
-            "series": [{"name": "abnormal beats caught", "color": TEAL, "y": [c["recall"] for c in curve]},
-                       {"name": "alarms that were abnormal", "color": GOLD, "y": [c["precision"] for c in curve]}]}))
+            "series": [{"name": "recall: abnormal beats detected", "color": TEAL, "y": [c["recall"] for c in curve]},
+                       {"name": "precision: alarms that were correct", "color": GOLD, "y": [c["precision"] for c in curve]}]}))
 
 # ---- beat navigation ----------------------------------------------------------------------------------------------
 with tab_beat:
@@ -279,7 +279,7 @@ with tab_beat:
         st.markdown(f"Reference: **{data.CLASS_NAMES[y[i]]} ({data.CLASSES[y[i]]})**  \n"
                     f"Predicted (argmax): **{data.CLASS_NAMES[pred[i]]} ({data.CLASSES[pred[i]]})**  \n"
                     f"Alarm: **{'yes' if alarm[i] else 'no'}** (p_abnormal {p_abn[i]:.3f} vs threshold {thr:.2f})")
-        with st.expander("A simpler explanation"):
+        with st.expander("Summary"):
             head, lines = explain.plain_summary(y[i], pred[i], probs[i][pred[i]], p_abn[i], thr, status[i])
             st.markdown(f"#### {head}")
             st.markdown("\n".join(f"- {line}" for line in lines))
@@ -299,10 +299,9 @@ with tab_beat:
 
 # ---- how the machine learning works --------------------------------------------------------------------------------
 with tab_how:
-    st.header("How the machine learning works")
+    st.header("How the network classifies a beat")
     st.markdown(f"The examples below use the beat chosen in the Beat tab ({int(t // 60)}:{t % 60:05.2f}) and checkpoint, "
-                f"**{describe(meta)}**. All diagrams use the model's real weights, outputs and calculations, "
-                "not simulated results.")
+                f"**{describe(meta)}**. The diagrams use the model's own weights and outputs.")
     x0, r0 = d["X"][i], d["R"][i]
     sec = np.arange(-data.HALF, data.HALF) / fs
     parts = explain.score_parts(model, x0, r0)
@@ -312,13 +311,13 @@ with tab_how:
     def verdict(p_old, p_new):
         """One line comparing the unchanged beat with a changed one."""
         a, b = 1 - p_old[0], 1 - p_new[0]
-        return (f"Chance of not ordinary: **{a:.0%} → {b:.0%}**. Alarm: **{'yes' if a >= thr else 'no'} → "
-                f"{'yes' if b >= thr else 'no'}**. Top guess: **{data.CLASS_NAMES[int(np.argmax(p_old))]} → "
+        return (f"Abnormal score: **{a:.0%} → {b:.0%}**. Alarm: **{'yes' if a >= thr else 'no'} → "
+                f"{'yes' if b >= thr else 'no'}**. Predicted class: **{data.CLASS_NAMES[int(np.argmax(p_old))]} → "
                 f"{data.CLASS_NAMES[int(np.argmax(p_new))]}**.")
 
 
-    st.subheader("Watch it work")
-    st.markdown("This replays 20 seconds of the recording as though the model were reading it live. "
+    st.subheader("Replay")
+    st.markdown("A 20-second section of the recording in real time. "
                 + ("Each prediction appears once the full window and next beat are available, since the model uses the "
                    "following RR interval." if model.n_rr else "Each prediction appears once the full window is available.")
                 + " Reference labels appear below, with the latest softmax percentages and running totals "
@@ -336,15 +335,15 @@ with tab_how:
                  "alarm": bool(alarm[j]), "pabn": float(p_abn[j]), "status": int(status[j]),
                  "probs": np.round(probs[j], 3).tolist()} for j in np.where((pos >= a_s) & (pos < b_s))[0]])
 
-    st.subheader("1 · What goes in")
+    st.subheader("1 · Input window")
     st.markdown(f"For each beat, the model takes {2 * data.HALF} ECG samples (1.4 seconds) centred on the R peak, rather "
                 "than the full recording. Z-score normalisation removes the trace's height and baseline."
                 + (" Four RR features describe beat timing, including gaps before and after the beat relative to the "
                    "person's average." if model.n_rr else " This model uses the ECG shape only, with no RR features."))
     c_lo = max(0, int(pos[i] - 2 * fs)); raw = sig[c_lo:min(len(sig), int(pos[i] + 2 * fs))]
-    live("input", "input", 230, "Cutting out the window and rescaling it", raw=raw, x=x0,
+    live("input", "input", 230, "Window extraction and normalisation", raw=raw, x=x0,
          win=[int(pos[i] - data.HALF - c_lo), int(pos[i] + data.HALF - 1 - c_lo)])
-    with st.expander("Try changing the height, baseline or centre", expanded=True):
+    with st.expander("Change the height, baseline or centre", expanded=True):
         t1, t2, t3 = st.columns(3)
         gain = t1.slider("Trace height (×)", 0.25, 4.0, 1.0, 0.05)
         offset = t2.slider("Baseline shift (mV)", -2.0, 2.0, 0.0, 0.05)
@@ -360,7 +359,7 @@ with tab_how:
             ax.plot(sec, w0, color=TEXT, lw=0.8, alpha=0.4, label="recorded")
             ax.plot(sec, w0 * gain + offset, color=GOLD, lw=1, label="changed")
             ax.set_ylabel("mV", fontsize=8); ax.set_xlabel("seconds"); ax.legend(fontsize=7, loc="upper right")
-            ax.set_title("ECG before and after your change (millivolts)", fontsize=9); fig.tight_layout(); st.pyplot(fig); plt.close(fig)
+            ax.set_title("ECG before and after the change (mV)", fontsize=9); fig.tight_layout(); st.pyplot(fig); plt.close(fig)
         with c2:
             fig, ax = subplots((6, 2.2))
             ax.plot(sec, x0, color=TEXT, lw=0.8, alpha=0.4, label="original input")
@@ -370,36 +369,36 @@ with tab_how:
             plt.close(fig)
         st.markdown(verdict(parts["probs"], explain.score_parts(model, x_try, r0)["probs"]))
         st.caption("Normalisation removes height and baseline changes, so the prediction stays the same. Shifting the "
-                   "window changes the input because training beats were centred on their main spike.")
+                   "window changes the input because training beats were centred on the R peak.")
 
-    st.subheader("2 · Pattern detectors")
+    st.subheader("2 · First-layer filters")
     act = explain.first_layer(model, x0)
-    st.markdown("The first layer has 32 learned detectors, each covering 7 samples (about 0.02 s). As a detector moves "
+    st.markdown("The first layer has 32 learned filters, each covering 7 samples (about 0.02 s). As a filter moves "
                 "across the ECG, it multiplies those 7 samples by its 7 weights and adds the results. Strong responses show "
                 "where the signal matches patterns such as a steep rise, sharp peak or gradual dip. The weights were "
                 "learned during training rather than set manually.")
-    k1 = st.slider("Choose a detector (starts with the strongest response for this beat)", 1, 32,
+    k1 = st.slider("Filter (default: strongest response for this beat)", 1, 32,
                    int(act[:, 3:-3].max(1).argmax()) + 1)  # skip the zero-padded edges
-    live("conv", "conv", 250, f"Detector {k1} of 32 sliding along the beat", x=x0, act=act[k1 - 1], fs=fs, bn=True,
+    live("conv", "conv", 250, f"Filter {k1} of 32", x=x0, act=act[k1 - 1], fs=fs, bn=True,
          w=model.cnn[0][0].weight[k1 - 1, 0].detach().numpy())
     PRESETS = {"Sharp peak": [-1, -1, 0, 4, 0, -1, -1], "Upward slope": [-1, -1, -1, 0, 1, 1, 1],
                "Downward slope": [1, 1, 1, 0, -1, -1, -1], "Dip": [1, 1, 0, -4, 0, 1, 1]}
-    with st.expander("Build your own detector", expanded=True):
+    with st.expander("Custom filter", expanded=True):
         preset = st.selectbox("Start from", list(PRESETS))
         wcols = st.columns(7)
         mine = np.array([wcols[j].slider(f"w{j + 1}", -4.0, 4.0, float(v), 0.5, key=f"w{j}_{preset}")
                          for j, v in enumerate(PRESETS[preset])])
-        live("mine", "conv", 250, "Your detector: multiply, add and set negative values to 0",
+        live("mine", "conv", 250, "Custom filter with ReLU",
              x=x0, act=explain.my_detector(x0, mine), fs=fs, bn=False, w=mine)
         st.caption("This is a separate example, not a model filter. It uses the same multiplication and addition, "
                    "but without the learned scaling.")
 
-    st.subheader("3 · Building bigger patterns")
+    st.subheader("3 · Convolution blocks")
     blocks = explain.block_outputs(model, x0)
     st.markdown("Three further convolution layers combine small features into larger patterns, such as a complete wave "
                 "or a broad, unusual spike. The time positions reduce from "
                 + " → ".join(str(n) for n in [2 * data.HALF] + [b.shape[1] for b in blocks])
-                + f", while the detectors increase to {blocks[-1].shape[0]}. Averaging each final detector gives "
+                + f", while the filters increase to {blocks[-1].shape[0]}. Averaging each final filter gives "
                 f"{blocks[-1].shape[0]} values describing the beat's shape.")
 
 
@@ -410,10 +409,10 @@ with tab_how:
         return {"v": np.round(v, 2).ravel().tolist(), "rows": len(keep), "cols": b.shape[1], "total": b.shape[0]}
 
 
-    live("layers", "layers", 330, "The beat flowing through the four layers (brighter = stronger response)",
+    live("layers", "layers", 330, "Output of the four blocks (brighter: stronger response)",
          x=x0, blocks=[heat(b) for b in blocks], feats=parts["feats"])
-    with st.expander("Follow one of the 128 summary values", expanded=True):
-        k3 = st.slider(f"Summary value (starts with the strongest contribution towards {data.CLASS_NAMES[top]})", 1,
+    with st.expander("One of the 128 features", expanded=True):
+        k3 = st.slider(f"Feature (default: largest contribution to {data.CLASS_NAMES[top]})", 1,
                        blocks[-1].shape[0], int(parts["contrib"][top].argmax()) + 1)
         c1, c2 = st.columns([3, 2])
         with c1:
@@ -424,52 +423,52 @@ with tab_how:
             ax2.bar(np.linspace(sec[0], sec[-1], len(resp)), resp, width=(sec[-1] - sec[0]) / len(resp) * 0.9,
                     color=GOLD, alpha=0.45)
             ax2.axhline(resp.mean(), color=GOLD, lw=1, ls="--")
-            ax2.set_yticks([]); ax2.grid(False); ax.set_yticks([]); ax.set_xlabel("seconds from the main spike")
-            ax.set_title(f"Detector {k3} at its 31 positions; dashed line = its average, {resp.mean():.2f}", fontsize=9)
+            ax2.set_yticks([]); ax2.grid(False); ax.set_yticks([]); ax.set_xlabel("seconds from the R peak")
+            ax.set_title(f"Filter {k3} at its 31 positions. Dashed line: mean, {resp.mean():.2f}", fontsize=9)
             fig.tight_layout(); st.pyplot(fig); plt.close(fig)
         with c2:
             st.table(pd.DataFrame({"type": data.CLASS_NAMES,
-                                   "push on the score": [f"{v:+.3f}" for v in parts["contrib"][:, k3 - 1]]})
+                                   "contribution": [f"{v:+.3f}" for v in parts["contrib"][:, k3 - 1]]})
                      .set_index("type"))
             st.caption("Each average is multiplied by a learned weight for each class. Adding all 128 contributions "
                        "gives the **from the shape** score in step 4.")
 
-    st.subheader("4 · Making the decision")
+    st.subheader("4 · Class scores")
     st.markdown(("Each class gets a score from three parts: the weighted shape features, the weighted timing features "
                  "and a fixed bias." if model.n_rr else
                  "Each class gets a score from two parts: the weighted shape features and a fixed bias.")
-                + " Softmax then turns the four scores into percentages that sum to 100%. The diagram shows the "
+                + " Softmax then converts the four scores into probabilities that sum to 100%. The diagram shows the "
                 "calculation for this beat.")
-    with st.expander("Switch score components off", expanded=True):
+    with st.expander("Remove score components", expanded=True):
         o1, o2 = st.columns(2)
-        no_shape = o1.checkbox("Ignore the shape numbers")
-        no_time = o2.checkbox("Ignore the timing numbers", disabled=not model.n_rr)
+        no_shape = o1.checkbox("Remove shape")
+        no_time = o2.checkbox("Remove timing", disabled=not model.n_rr)
         kept = parts["bias"] + (0 if no_shape else parts["shape"]) + (0 if no_time else parts["timing"])
         new4 = explain.softmax(kept)
         if no_shape or no_time:
             st.markdown(verdict(parts["probs"], new4))
             st.caption("This removes a component from the existing score calculation. It does not retrain the model.")
-    live("decision", "decision", 260, "Scores built from their parts, then turned into percentages and the alarm",
+    live("decision", "decision", 260, "Score components, class probabilities and the alarm",
          names=data.CLASS_NAMES, thr=thr, probs=new4, bias=parts["bias"],
          shape=None if no_shape else parts["shape"], timing=None if (no_time or not model.n_rr) else parts["timing"])
     f2 = lambda v: [f"{x:+.2f}" for x in v]
     cols = {"type": data.CLASS_NAMES, "from the shape": f2(parts["shape"])}
     if model.n_rr:
         cols["from the timing"] = f2(parts["timing"])
-    cols |= {"starting point": f2(parts["bias"]), "total score": f2(parts["logits"]),
-             "percentage": [f"{p:.1%}" for p in parts["probs"]]}
+    cols |= {"bias": f2(parts["bias"]), "total score": f2(parts["logits"]),
+             "probability": [f"{p:.1%}" for p in parts["probs"]]}
     st.table(pd.DataFrame(cols).set_index("type"))
     st.caption("The table reports the original, unchanged beat. The abnormal score is 100% minus the N-group "
                f"percentage; the alarm triggers at threshold {thr:.2f}.")
 
-    st.subheader("5 · What does it rely on?")
-    st.markdown("This section tests how the model responds when an ECG input is edited. These altered beats are not "
-                "actual recordings, so the results describe model behaviour, not how hearts work.")
-    with st.expander("Flatten the beat or change its timing", expanded=True):
+    st.subheader("5 · Response to edited inputs")
+    st.markdown("Edited beats are artificial inputs. The results describe the model's response and have no "
+                "physiological meaning.")
+    with st.expander("Flatten a section or change the timing", expanded=True):
         e1, e2 = st.columns(2)
         with e1:
             hide = st.checkbox("Flatten part of the beat")
-            lo, hi = st.slider("Region to flatten (seconds from the main spike)", float(sec[0]), float(sec[-1]),
+            lo, hi = st.slider("Region to flatten (seconds from the R peak)", float(sec[0]), float(sec[-1]),
                                (-0.1, 0.1), 0.01, disabled=not hide)
         x1 = x0.copy()
         if hide:
@@ -488,29 +487,29 @@ with tab_how:
         with c1:
             fig, ax = subplots((7, 2.4))
             ax.plot(sec, x0, color=TEXT, lw=0.8, alpha=0.4, label="original")
-            ax.plot(sec, x1, color=TEAL, lw=1.1, label="what the model gets")
-            ax.set_yticks([]); ax.set_xlabel("seconds from the beat's main spike"); ax.legend(fontsize=7, loc="upper right")
+            ax.plot(sec, x1, color=TEAL, lw=1.1, label="edited input")
+            ax.set_yticks([]); ax.set_xlabel("seconds from the R peak"); ax.legend(fontsize=7, loc="upper right")
             fig.tight_layout(); st.pyplot(fig); plt.close(fig)
         with c2:
             fig, ax = subplots((4.5, 2.4))
             yy = np.arange(len(data.CLASSES))
             ax.barh(yy + 0.2, parts["probs"], 0.4, color=TEXT, alpha=0.4, label="original")
-            ax.barh(yy - 0.2, new, 0.4, color=TEAL, label="after your change")
+            ax.barh(yy - 0.2, new, 0.4, color=TEAL, label="edited")
             ax.set_yticks(yy, data.CLASS_NAMES, fontsize=8); ax.invert_yaxis(); ax.set_xlim(0, 1)
             ax.legend(fontsize=7, loc="lower right"); fig.tight_layout(); st.pyplot(fig); plt.close(fig)
         st.markdown(verdict(parts["probs"], new))
 
     width = (hi - lo) if hide else 0.2
     st.markdown(f"**Automatic sweep:** a {width:.2f} s flattened section moves along the beat. The curve shows how the "
-                "model's output changes at each position, highlighting the parts of the input that affect its prediction most.")
+                "model's output changes at each position, which shows the sections that affect the prediction most.")
     centres = np.arange(0, 2 * data.HALF, 8)
     hw = int(round(width * fs / 2))
-    live("sweep_shape", "sweep", 280, "Flattening each part of the beat in turn", mode="occlude", beat=x0, hw=hw,
+    live("sweep_shape", "sweep", 280, "Abnormal score with each section flattened", mode="occlude", beat=x0, hw=hw,
          centres=centres, xs=sec[centres], pabn=explain.occlusion_sweep(model, x0, r0, centres, hw),
-         base=float(1 - parts["probs"][0]), thr=thr, xlabel="position of the flattened stretch")
+         base=float(1 - parts["probs"][0]), thr=thr, xlabel="position of the flattened section")
     if model.n_rr:
-        st.markdown("**Timing sweep:** the same ECG beat, with its preceding RR interval varied from very early to very late.")
+        st.markdown("**Timing sweep:** the same ECG beat, with the preceding RR interval varied from 0.3 to 2 times the average.")
         pres = np.linspace(0.3, 2.0, 60)
-        live("sweep_time", "sweep", 260, "Changing how early this beat arrives", mode="timing", xs=pres, post=float(r0[1]),
+        live("sweep_time", "sweep", 260, "Abnormal score by preceding RR interval", mode="timing", xs=pres, post=float(r0[1]),
              pabn=explain.timing_sweep(model, x0, r0, pres), base=float(1 - parts["probs"][0]), thr=thr,
-             xlabel="gap before the beat, from 0.3× to 2× the person's average")
+             xlabel="previous RR, 0.3× to 2× the person's average")
