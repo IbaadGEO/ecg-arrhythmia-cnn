@@ -241,6 +241,7 @@ Requires `ffmpeg` on PATH. The script rejects recordings from subjects present i
 | `ecgcnn/inference.py` | per-record inference, beat status, subject-based eligibility |
 | `ecgcnn/explain.py` | layer outputs, exact score split, edited-input sweeps and plain-language summaries for the explorer |
 | `ecgcnn/live.js` | the explorer's animated canvas diagrams |
+| `ecgcnn/chart.js` | the threshold chart, with values you can read by pointing at it |
 | `.streamlit/config.toml`, `observatory.mplstyle`, `static/fonts/` | explorer theme, matching plot style, self-hosted fonts |
 | `run_experiments.py`, `summarize.py`, `demo.py`, `explorer.py` | entry points |
 
@@ -262,7 +263,7 @@ Requires `ffmpeg` on PATH. The script rejects recordings from subjects present i
 - Model and training: Python 3.13, PyTorch 2.14 (CUDA 12.6), NumPy and scikit-learn for class weights.
 - Data: wfdb 4.3.1 reads PhysioNet ECG recordings and annotations.
 - Evaluation and plots: project-specific confusion-matrix metrics and patient bootstrap, with matplotlib using `observatory.mplstyle`.
-- Explorer: Streamlit 1.67 with `.streamlit/config.toml`. The animations use canvas JavaScript (`ecgcnn/live.js`) through `st.components.v2`, embedded in the page with the same fonts.
+- Explorer: Streamlit 1.67 with `.streamlit/config.toml`. The animations use canvas JavaScript (`ecgcnn/live.js`) and the threshold chart uses SVG (`ecgcnn/chart.js`), both through `st.components.v2`, embedded in the page with the same fonts.
 - Video and images: matplotlib and ffmpeg for demos; Playwright (headless Chromium) and Pillow for README captures; SVG banner and figures strip drawn from record 200.
 - Tests: 28 pytest tests for subject separation, labels, RR features, metrics, checkpoint loading, on-demand downloads and explanation calculations, including the exact sum of shape, timing and bias scores.
 

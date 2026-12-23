@@ -26,40 +26,34 @@ TEAL, GOLD, TEXT, PANEL = "#56c7b8", "#f2c94c", "#e8e4da", "#161c22"
 plt.style.use(ROOT / "observatory.mplstyle")
 
 st.set_page_config(page_title="ECG beat explorer", layout="wide")
-# Only what .streamlit/config.toml cannot set: ECG-paper grid, uppercase headings, mono readouts, corner ticks.
+# Only what .streamlit/config.toml cannot set: caption contrast and the panels behind charts.
 st.html("""<style>
-.stApp { background-color: #0b0f13; background-image:
-  linear-gradient(rgba(214,222,230,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(214,222,230,.05) 1px, transparent 1px),
-  linear-gradient(rgba(214,222,230,.02) 1px, transparent 1px), linear-gradient(90deg, rgba(214,222,230,.02) 1px, transparent 1px);
-  background-size: 56px 56px, 56px 56px, 11.2px 11.2px, 11.2px 11.2px; }
-h1 { text-transform: uppercase; letter-spacing: .1em; }
-h2, h3 { letter-spacing: .02em; }
-[data-testid="stMetricValue"] { font-family: "JetBrains Mono", monospace; }
-[data-testid="stCaptionContainer"] { color: #8b949a; }
-[data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"],
-[data-testid="stNumberInputContainer"] input { font-family: "JetBrains Mono", monospace; }
-[data-testid="stTable"], [data-testid="stDataFrame"], [data-testid="stImage"], [data-testid="stVegaLiteChart"] {
-  background: linear-gradient(#f2c94c, #f2c94c) top left / 10px 1px no-repeat, linear-gradient(#f2c94c, #f2c94c) top left / 1px 10px no-repeat,
-    linear-gradient(rgba(214,222,230,.22), rgba(214,222,230,.22)) bottom right / 10px 1px no-repeat,
-    linear-gradient(rgba(214,222,230,.22), rgba(214,222,230,.22)) bottom right / 1px 10px no-repeat, #161c22;
-  border-radius: 4px; padding: 6px; }
-[data-testid="stImage"], [data-testid="stVegaLiteChart"] { border: 1px solid rgba(214,222,230,.12); }
-[data-testid="stTable"], [data-testid="stDataFrame"] { padding: 0; }
+[data-testid="stCaptionContainer"] { color: #a9b2b9; opacity: 1; }
+[data-testid="stImage"], [data-testid="stVegaLiteChart"] { background: #161c22; border-radius: 4px; padding: 6px; }
 </style>""")
 
 # Live canvas diagrams (ecgcnn/live.js): rendered in the page, fed with the model's real numbers.
 LIVE = components.component("ecg_live", js=(ROOT / "ecgcnn" / "live.js").read_text(encoding="utf-8"), css="""
-.live { border: 1px solid rgba(214,222,230,.12); border-radius: 4px; padding: 8px; background:
-  linear-gradient(#f2c94c, #f2c94c) top left / 10px 1px no-repeat, linear-gradient(#f2c94c, #f2c94c) top left / 1px 10px no-repeat,
-  linear-gradient(rgba(214,222,230,.22), rgba(214,222,230,.22)) bottom right / 10px 1px no-repeat,
-  linear-gradient(rgba(214,222,230,.22), rgba(214,222,230,.22)) bottom right / 1px 10px no-repeat, #161c22; }
+.live { border-radius: 4px; padding: 8px; background: #161c22; }
 .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-button { font: 600 12px "Barlow Semi Condensed", sans-serif; text-transform: uppercase; letter-spacing: .12em;
+button { font: 600 14px "Barlow Semi Condensed", sans-serif;
   border-radius: 4px; padding: 4px 12px; cursor: pointer; border: 1px solid rgba(214,222,230,.22); background: none; color: #e8e4da; }
 button.play { background: #f2c94c; color: #0b0f13; border-color: #f2c94c; }
 button:focus-visible { outline: 2px solid #56c7b8; outline-offset: 2px; }
-.cap { font: 13px Manrope, sans-serif; color: #8b949a; margin-left: 4px; }
+.cap { font: 13px Manrope, sans-serif; color: #a9b2b9; margin-left: 4px; }
 canvas { display: block; }
+""")
+
+# Threshold chart (ecgcnn/chart.js): the lines draw themselves in once, then the pointer reads off values.
+CHART = components.component("ecg_chart", js=(ROOT / "ecgcnn" / "chart.js").read_text(encoding="utf-8"), css="""
+.chart { border-radius: 4px; padding: 12px; background: #161c22; font: 13px Manrope, sans-serif; color: #a9b2b9; }
+.read { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; margin-bottom: 8px; }
+.read b { color: #e8e4da; text-align: right; font-variant-numeric: tabular-nums; }
+.read .at { grid-column: 1 / -1; color: #e8e4da; }
+.read i { width: 14px; height: 3px; }
+svg { display: block; width: 100%; height: 210px; overflow: visible; touch-action: pan-y; }
+svg:focus-visible { outline: 2px solid #56c7b8; outline-offset: 4px; }
+svg text { fill: #a9b2b9; font-size: 12px; }
 """)
 
 
@@ -169,7 +163,7 @@ fl = metrics.flag_metrics(y, p_abn, thr)
 
 # ---- headline numbers: the answer before the detail ----------------------------------------------------------------
 with st.container(horizontal=True, gap="small"):
-    kw = dict(border=True, width=170 if PHONE else "stretch")  # two per row on a phone, four across on desktop
+    kw = dict(width=170 if PHONE else "stretch")  # two per row on a phone, four across on desktop
     st.metric(f"Beats in record {rec}", f"{len(y):,}", **kw)
     st.metric("Correct class", f"{(pred == y).mean():.1%}", help="Share of beats whose 4-class prediction "
               "matches the cardiologists' label.", **kw)
@@ -207,22 +201,12 @@ with tab_rec:
         st.table(pd.DataFrame(rows, columns=["measure", "value"]).set_index("measure"))
         grid = np.round(np.arange(0.01, 1.0, 0.01), 2)
         curve = [metrics.flag_metrics(y, p_abn, t) for t in grid]
-        fig, ax = subplots((5, 2.6))
-        rc = np.array([c["recall"] for c in curve], float)
-        pr = np.array([c["precision"] if c["precision"] is not None else np.nan for c in curve], float)
-        ax.plot(grid, rc, color=TEAL); ax.plot(grid, pr, color=GOLD)
-        # direct labels instead of a legend, placed where each curve is easiest to read
-        ax.text(0.03, rc[2] - 0.08, "abnormal beats caught", color=TEAL, fontsize=8, va="top")
-        j = int(np.nanargmax(pr)); ax.text(grid[j] - 0.02, pr[j] + 0.03, "alarms that were abnormal", color=GOLD,
-                                           fontsize=8, ha="right", va="bottom")
-        ax.axvline(thr, color=TEXT, ls=":", lw=1)
-        ax.text(thr, 0.03, f" current {thr:.2f}", color=TEXT, fontsize=7.5)
-        if val_thr is not None and exploratory:
-            ax.axvline(val_thr, color=TEXT, ls="--", lw=1, alpha=0.6)
-            ax.text(val_thr, 0.14, f" validated {val_thr:.2f}", color=TEXT, fontsize=7.5, alpha=0.8)
-        ax.set_xlabel("alarm threshold (p_abnormal)"); ax.set_ylim(0, 1.08); ax.tick_params(labelsize=8.5)
-        ax.set_title(f"Record {rec} at every threshold (test data: exploratory)", fontsize=9)
-        fig.tight_layout(); st.pyplot(fig); plt.close(fig)
+        st.markdown("**At every threshold** (test data, so exploratory)")
+        CHART(key="threshold_chart", data=_plain({
+            "x": grid, "thr": thr, "validated": val_thr if exploratory else None, "xlabel": "alarm threshold (p_abnormal)",
+            "label": f"Record {rec} at every alarm threshold",
+            "series": [{"name": "abnormal beats caught", "color": TEAL, "y": [c["recall"] for c in curve]},
+                       {"name": "alarms that were abnormal", "color": GOLD, "y": [c["precision"] for c in curve]}]}))
 
 # ---- beat navigation ----------------------------------------------------------------------------------------------
 with tab_beat:

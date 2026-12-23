@@ -1,7 +1,7 @@
 // Live canvas diagrams for explorer.py (st.components.v2). Every number drawn comes from the Python side.
 const C = {
   bg: "#161c22", grid: "rgba(214,222,230,0.06)", gridMajor: "rgba(214,222,230,0.12)", text: "#e8e4da",
-  muted: "#8b949a", teal: "#56c7b8", gold: "#f2c94c", sky: "#56b4e9",
+  muted: "#a9b2b9", teal: "#56c7b8", gold: "#f2c94c", sky: "#56b4e9",
   cls: ["#e8e4da", "#56b4e9", "#e69f00", "#cc79a7"], status: ["#8b949a", "#e69f00", "#d55e00", "#56b4e9"],
 };
 const MONO = '"JetBrains Mono", monospace', BODY = "Manrope, sans-serif", HEAD = '"Barlow Semi Condensed", sans-serif';
